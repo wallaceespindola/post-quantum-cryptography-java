@@ -152,8 +152,10 @@ can take this quarter.
 
 ## 5. Java examples (verified)
 
-All snippets come from [`examples/PqcExamples.java`](../examples/PqcExamples.java), verified with
-`java -ea examples/PqcExamples.java` on Corretto 25.0.5. Terms: see [glossary.md](glossary.md).
+The repo code lives in [`src/main/java/com/wallaceespindola/pqc/`](../src/main/java/com/wallaceespindola/pqc/)
+(`MlKemKeyExchange`, `HybridEnvelope`, `PaymentSigner`, `ArchiveSigner`, `HybridTls`, `CryptoInventory`, `Demo`)
+with JUnit tests in `src/test/java`. Verified with `make test` (15 tests, 98% line coverage) on Corretto 25.0.5.
+The snippets below are the first research versions; articles quote the repo classes. Terms: see [glossary.md](glossary.md).
 
 Measured output:
 
@@ -430,4 +432,6 @@ Secondary (cite with attribution only):
 - [ ] Check RFC status of IETF hybrid TLS drafts
 - [ ] Cite exact DORA RTS article on cryptography
 - [ ] Build JMH benchmarks before quoting any performance numbers
-- [ ] Turn `examples/PqcExamples.java` into the repo's Maven project with tests
+- [x] Turn the examples into the repo's Maven project with tests (done: `src/`, `make test`)
+- [x] SLH-DSA archive signing with Bouncy Castle 1.87 (`ArchiveSigner`, 7,856-byte signatures)
+- [x] Real hybrid TLS handshake test: hybrid-only server accepts hybrid client, rejects x25519-only client

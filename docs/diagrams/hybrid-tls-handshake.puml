@@ -1,0 +1,23 @@
+@startuml hybrid-tls-handshake
+!theme plain
+skinparam dpi 160
+skinparam defaultFontName Helvetica
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #E0F2FE
+skinparam ParticipantBorderColor #0369A1
+skinparam NoteBackgroundColor #FEF9C3
+skinparam NoteBorderColor #A16207
+title TLS 1.3 hybrid key exchange in the JDK (JEP 527)
+
+participant "Java client\n(JDK 25 Oct 2026 CPU / JDK 27)" as C
+participant "Server" as S
+
+C -> S : ClientHello\nkey_share: X25519MLKEM768 (~1.2 KB) + x25519 (32 B)
+alt server supports X25519MLKEM768
+  S -> C : ServerHello\nkey_share: X25519MLKEM768 (ML-KEM ciphertext + X25519 share)
+  note over C, S : shared secret = ML-KEM secret + X25519 secret (concatenated)\n-> quantum-safe session keys
+else classical-only server
+  S -> C : ServerHello\nkey_share: x25519
+  note over C, S : works as before, but recordable today\nand decryptable once a CRQC exists
+end
+@enduml

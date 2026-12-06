@@ -1,0 +1,39 @@
+@startuml hybrid-tls-test-sequence
+!theme plain
+skinparam dpi 160
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 220
+
+participant "HybridTlsTest" as T
+participant "SSLServerSocket\n(port 0)" as S
+participant "SSLSocket\n(client)" as C
+
+note over T
+  TestKeyStores.rsa(@TempDir):
+  keytool builds a PKCS12
+  RSA-2048 keystore, used for
+  key and trust material
+end note
+T -> S : requireHybrid(params)
+note right of S : named groups =\n[X25519MLKEM768]
+T ->> S : runAsync(accept,\nstartHandshake)
+
+group hybridOnlyServerAcceptsHybridClient
+  note over C : requireHybrid(params)
+  C -> S : ClientHello\ngroups [X25519MLKEM768]
+  S --> C : ServerHello\nkey_share X25519MLKEM768
+  note over T : startHandshake() returns,\nassertDoesNotThrow passes
+end
+
+group hybridOnlyServerRejectsClassicalOnlyClient
+  note over C : setNamedGroups(x25519)
+  C -> S : ClientHello\ngroups [x25519]
+  S --> C : no shared group,\nhandshake aborted
+  note over T : SSLProtocolException\n(an SSLException),\nassertThrows passes
+end
+
+T -> S : accepted.get(10 s)
+note right of S : server thread\nignores its IOException
+@enduml

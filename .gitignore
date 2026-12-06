@@ -22,3 +22,23 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Maven / IDE / OS
+target/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Local env and secrets
+.env
+.env.*
+!.env.example
+
+# Node tooling (markdownlint, marp, mermaid-cli via npx)
+node_modules/
+docs/presentations/*.html
+docs/presentations/*-marp.pptx
+
+# Office lock files
+~$*

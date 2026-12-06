@@ -1,0 +1,22 @@
+---
+config:
+  theme: base
+  flowchart:
+    wrappingWidth: 420
+  themeVariables:
+    fontFamily: arial
+    fontSize: "16px"
+    lineColor: "#334155"
+---
+flowchart LR
+    A["<b>Today</b><br/>Attacker records encrypted<br/>bank traffic and backups"]:::now
+    B["<b>Years of storage</b><br/>cheap disks, no hurry"]:::wait
+    C["<b>CRQC exists</b><br/>date unknown"]:::risk
+    D["<b>Decrypted</b><br/>KYC files, mortgage records,<br/>trade data from today"]:::risk
+    A --> B --> C --> D
+    M["<b>Mosca's inequality</b><br/>X years data must stay secret<br/>+ Y years the migration takes<br/>&gt; Z years until a CRQC<br/>= already at risk"]:::note
+    B -.- M
+    classDef now fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e,stroke-width:2px
+    classDef wait fill:#f1f5f9,stroke:#64748b,color:#1e293b,stroke-width:2px
+    classDef risk fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d,stroke-width:2px
+    classDef note fill:#fef9c3,stroke:#a16207,color:#422006,stroke-width:2px

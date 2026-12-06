@@ -1,0 +1,38 @@
+---
+config:
+  theme: base
+  themeVariables:
+    fontFamily: arial
+    taskBkgColor: "#bae6fd"
+    taskBorderColor: "#0369a1"
+    taskTextColor: "#0c4a6e"
+    taskTextOutsideColor: "#0f172a"
+    taskTextDarkColor: "#0c4a6e"
+    sectionBkgColor: "#f8fafc"
+    altSectionBkgColor: "#fff7ed"
+    gridColor: "#cbd5e1"
+    doneTaskBkgColor: "#bae6fd"
+    critBkgColor: "#fecaca"
+  gantt:
+    barHeight: 26
+    fontSize: 14
+    sectionFontSize: 14
+---
+gantt
+    title PQC migration for a bank, 2026 to 2035
+    dateFormat YYYY-MM
+    axisFormat %Y
+    todayMarker off
+    section Bank programme
+    Crypto inventory and CBOM            :a1, 2026-01, 2027-06
+    Quick wins (JDK CPU, hybrid TLS, AES-256) :a2, 2026-10, 2027-06
+    Crypto agility in services           :a3, 2027-01, 2029-06
+    Hybrid KEM for long-lived data, re-encrypt :a4, 2027-06, 2030-12
+    PQ signatures, PKI and HSM roots     :a5, 2028-01, 2032-12
+    Retire RSA and ECC                   :a6, 2031-01, 2035-12
+    section Regulator milestones
+    FINMA board-approved roadmap (mid-2027) :milestone, m1, 2027-06, 0d
+    MAS plans due, proposal (Jun 2027)   :milestone, m2, 2027-06, 0d
+    EU high-risk use cases done (2030)   :milestone, m3, 2030-12, 0d
+    NIST IR 8547 deprecates RSA/ECC (after 2030) :milestone, m4, 2030-12, 0d
+    NIST disallows RSA/ECC, G7 horizon (2035) :milestone, m5, 2035-12, 0d

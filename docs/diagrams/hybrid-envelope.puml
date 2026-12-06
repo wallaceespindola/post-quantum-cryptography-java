@@ -1,0 +1,27 @@
+@startuml hybrid-envelope
+!theme plain
+skinparam dpi 160
+skinparam defaultFontName Helvetica
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #E0F2FE
+skinparam ParticipantBorderColor #0369A1
+skinparam NoteBackgroundColor #FEF9C3
+skinparam NoteBorderColor #A16207
+title Hybrid envelope: X25519 + ML-KEM-768 -> HKDF -> AES-256-GCM
+
+participant "Payment gateway\n(sender)" as S
+participant "Bank settlement\nservice (recipient)" as R
+
+R -> S : publish X25519 public key + ML-KEM-768 public key
+S -> S : DHKEM(X25519).encapsulate() -> secret1, enc1
+S -> S : ML-KEM.encapsulate() -> secret2, enc2 (1,088 B)
+S -> S : HKDF-SHA256(secret1 + secret2, info = label + enc1 + enc2) -> AES key
+S -> S : AES-256-GCM(payment record, AAD "payments-v1")
+S -> R : enc1, enc2, iv, ciphertext
+R -> R : decapsulate both -> secret1, secret2
+R -> R : same HKDF -> same AES key -> decrypt and authenticate
+note over S, R
+  An attacker must break X25519 AND ML-KEM to read the record.
+  A quantum computer breaks X25519 only; ML-KEM still holds.
+end note
+@enduml

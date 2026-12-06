@@ -1,0 +1,66 @@
+@startuml
+!theme plain
+skinparam dpi 160
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 14
+skinparam shadowing false
+skinparam rectangle {
+  RoundCorner 8
+}
+skinparam nodesep 10
+skinparam ranksep 18
+top to bottom direction
+
+rectangle "**2024**" as Y24 #F1F5F9 {
+  rectangle "Aug: FIPS 203,\n204, 205 final\n(ML-KEM, ML-DSA,\nSLH-DSA)" as A1 #DBEAFE;line:1D4ED8
+  rectangle "Sept: G7 Cyber\nExpert Group\nstatement on\nquantum risk" as A2 #FFEDD5;line:C2410C
+}
+rectangle "**2025**" as Y25 #F1F5F9 {
+  rectangle "Mar: JDK 24\nships ML-KEM\nand ML-DSA\n(JEP 496, 497)" as B1 #DCFCE7;line:15803D
+  rectangle "June: EU\ncoordinated\nPQC roadmap" as B2 #FFEDD5;line:C2410C
+  rectangle "Sept: JDK 25\nLTS adds the\nKDF API\n(JEP 510)" as B3 #DCFCE7;line:15803D
+}
+rectangle "**2026**" as Y26 #F1F5F9 {
+  rectangle "Jan: G7 CEG\nroadmap for the\nfinancial sector" as C1 #FFEDD5;line:C2410C
+  rectangle "July: FINMA\nGuidance 05/2026" as C2 #FFEDD5;line:C2410C
+  rectangle "Sept: JDK 27\nhybrid TLS key\nexchange\n(JEP 527)" as C3 #DCFCE7;line:15803D
+  rectangle "Oct: JDK 25\nCPU puts\nX25519MLKEM768\nfirst" as C4 #DCFCE7;line:15803D
+  rectangle "Oct: NIST IR 8547\nfinal" as C5 #DBEAFE;line:1D4ED8
+}
+rectangle "**2027**" as Y27 #F1F5F9 {
+  rectangle "Mid-2027:\nFINMA expects\na board-approved\nPQC roadmap" as D1 #FFEDD5;line:C2410C
+  rectangle "Oracle roadmap:\nPQC for JDK 21,\n17, 11 and 8" as D2 #DCFCE7;line:15803D
+}
+rectangle "**2030**" as Y30 #F1F5F9 {
+  rectangle "NIST: quantum-\nvulnerable\npublic-key\nalgorithms\ndeprecated" as E1 #DBEAFE;line:1D4ED8
+  rectangle "EU: high-risk\nuse cases,\nfinance included,\nmigrated" as E2 #FFEDD5;line:C2410C
+}
+rectangle "**2035**" as Y35 #F1F5F9 {
+  rectangle "NIST: quantum-\nvulnerable\nalgorithms\ndisallowed" as F1 #DBEAFE;line:1D4ED8
+  rectangle "EU and G7\nplanning\nhorizon" as F2 #FFEDD5;line:C2410C
+}
+
+A1 -[hidden]down- A2
+B1 -[hidden]down- B2
+B2 -[hidden]down- B3
+C1 -[hidden]down- C2
+C2 -[hidden]down- C3
+C3 -[hidden]down- C4
+C4 -[hidden]down- C5
+D1 -[hidden]down- D2
+E1 -[hidden]down- E2
+F1 -[hidden]down- F2
+
+A1 -[hidden]right- B1
+B1 -[hidden]right- C1
+C1 -[hidden]right- D1
+D1 -[hidden]right- E1
+E1 -[hidden]right- F1
+
+
+legend bottom left
+  |<#DBEAFE>      | Standards (NIST) |
+  |<#DCFCE7>      | Java platform |
+  |<#FFEDD5>      | Regulators and supervisors |
+endlegend
+@enduml

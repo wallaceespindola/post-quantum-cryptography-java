@@ -1,0 +1,44 @@
+@startuml pqc-classes-apis
+!theme plain
+skinparam dpi 160
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 12
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 70
+
+package "com.wallaceespindola.pqc" {
+  component "HybridEnvelope\nX25519 + ML-KEM-768" as HE
+  component "MlKemKeyExchange\nFIPS 203" as MK
+  component "PaymentSigner\nFIPS 204" as PS
+  component "ArchiveSigner\nFIPS 205" as AS
+  component "HybridTls\nX25519MLKEM768" as HT
+  component "CryptoInventory\nproviders, keystores" as CI
+}
+
+package "JDK 25" {
+  component "Cipher\nAES/GCM/NoPadding" as GCM
+  component "KDF HKDF-SHA256\nJEP 510" as KDF
+  component "KEM (JEP 452)\nML-KEM JEP 496, DHKEM" as KEM
+  component "Signature\nML-DSA JEP 497" as SIG
+  component "SSLParameters\nhybrid groups JEP 527" as SSL
+  component "Security providers\nKeyStore" as SEC
+}
+
+package "Bouncy Castle 1.87" {
+  component "BouncyCastleProvider\npassed per call" as BC
+}
+
+HE -right-> MK
+HE --> GCM
+HE --> KDF
+HE --> KEM : DHKEM
+MK --> KEM : ML-KEM
+PS --> SIG
+AS --> SIG
+AS --> BC : SLH-DSA
+HT --> SSL
+CI --> SEC
+SIG -[hidden]right-> SSL
+@enduml

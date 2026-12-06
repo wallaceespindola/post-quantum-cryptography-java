@@ -1,115 +1,145 @@
-# Glossary: Post-Quantum Cryptography in Java
+# Glossary: post-quantum cryptography in Java
 
-Terms and acronyms used in [context.md](context.md) and the article series. Alphabetical.
+Every acronym used in this repo's Markdown (README, research notes, articles and slides), then the main concept terms.
+Alphabetical. Source of truth for facts: [context.md](context.md).
 
-| Term                                       | Meaning                                                                                                                                                                                       |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **AAD**                                    | Additional Authenticated Data. Data authenticated but not encrypted by an AEAD cipher such as AES-GCM (for example a message type or version label).                                          |
-| **AEAD**                                   | Authenticated Encryption with Associated Data. Cipher mode giving confidentiality and integrity in one step (AES-GCM).                                                                        |
-| **AES**                                    | Advanced Encryption Standard. Symmetric block cipher. AES-256 is considered quantum-safe; AES-128 keeps a reduced margin under Grover's algorithm.                                            |
-| **AES-GCM**                                | AES in Galois/Counter Mode. Authenticated encryption providing confidentiality and integrity.                                                                                                 |
-| **ANSSI**                                  | Agence nationale de la sécurité des systèmes d'information. French national cybersecurity agency.                                                                                             |
-| **BIS**                                    | Bank for International Settlements. Runs the Innovation Hub behind Project Leap.                                                                                                              |
-| **Bouncy Castle (BC)**                     | Open-source Java (and C#) cryptography library and JCA provider. Supports ML-KEM, ML-DSA, SLH-DSA and more since 1.79. Main PQC option for JDK 17/21.                                         |
-| **BSI**                                    | Bundesamt für Sicherheit in der Informationstechnik. German federal cybersecurity agency.                                                                                                     |
-| **CA**                                     | Certificate Authority. Issues and signs X.509 certificates.                                                                                                                                   |
-| **Cat qubit**                              | Superconducting qubit design (Alice & Bob) that suppresses bit-flip errors, reducing error-correction overhead.                                                                               |
-| **CBOM**                                   | Cryptography Bill of Materials. Inventory of cryptographic assets, algorithms and keys, standardised in CycloneDX.                                                                            |
-| **CNSA 2.0**                               | Commercial National Security Algorithm Suite 2.0. NSA algorithm suite and timeline for US national security systems (ML-KEM-1024, ML-DSA-87, AES-256, SHA-384/512, LMS/XMSS).                 |
-| **Code signing**                           | Signing software so devices and runtimes accept only authentic updates (mobile apps, ATMs, POS terminals).                                                                                    |
-| **Composite signature / certificate**      | Certificate or signature combining a classical and a post-quantum algorithm in one object. IETF LAMPS draft.                                                                                  |
-| **CPU**                                    | Critical Patch Update. Oracle's quarterly Java security update (January, April, July, October).                                                                                               |
-| **CRQC**                                   | Cryptographically Relevant Quantum Computer. A quantum computer large and reliable enough to break RSA or ECC with Shor's algorithm. None exists as of 2026.                                  |
-| **Crypto agility**                         | Ability to change cryptographic algorithms, parameters and keys through configuration or policy without rewriting applications.                                                               |
-| **CycloneDX**                              | OWASP bill-of-materials standard; includes the CBOM format.                                                                                                                                   |
-| **DH**                                     | Diffie-Hellman key exchange. Quantum-vulnerable.                                                                                                                                              |
-| **DHKEM**                                  | Diffie-Hellman-based KEM (RFC 9180, HPKE). Available in the JDK as `KEM.getInstance("DHKEM")`. Classical, quantum-vulnerable.                                                                 |
-| **DORA**                                   | Digital Operational Resilience Act. EU regulation (applies since January 2025) on ICT risk in the financial sector, including cryptography and key management.                                |
-| **DSA**                                    | Digital Signature Algorithm. Classical, quantum-vulnerable.                                                                                                                                   |
-| **D-SIB**                                  | Domestic Systemically Important Bank.                                                                                                                                                         |
-| **ECC**                                    | Elliptic Curve Cryptography. Includes ECDH, ECDSA, EdDSA. Broken by Shor's algorithm.                                                                                                         |
-| **ECDH**                                   | Elliptic Curve Diffie-Hellman key agreement. Quantum-vulnerable.                                                                                                                              |
-| **ECDSA**                                  | Elliptic Curve Digital Signature Algorithm. Quantum-vulnerable.                                                                                                                               |
-| **EdDSA / Ed25519 / Ed448**                | Edwards-curve signature algorithms. Quantum-vulnerable.                                                                                                                                       |
-| **EMV**                                    | Europay, Mastercard, Visa. Chip-card payment standard with its own long-lived PKI.                                                                                                            |
-| **EO 14412**                               | US Executive Order (June 2026) on PQC migration deadlines for federal systems. Verify against primary source.                                                                                 |
-| **FCA**                                    | Financial Conduct Authority (UK).                                                                                                                                                             |
-| **FINMA**                                  | Swiss Financial Market Supervisory Authority. Guidance 05/2026 on quantum risk.                                                                                                               |
-| **FIPS**                                   | Federal Information Processing Standards (NIST).                                                                                                                                              |
-| **FIPS 140-3**                             | US/Canadian standard for validating cryptographic modules such as HSMs.                                                                                                                       |
-| **FIPS 203**                               | ML-KEM standard (August 2024).                                                                                                                                                                |
-| **FIPS 204**                               | ML-DSA standard (August 2024).                                                                                                                                                                |
-| **FIPS 205**                               | SLH-DSA standard (August 2024).                                                                                                                                                               |
-| **FIPS 206**                               | FN-DSA standard. Still draft as of December 2026.                                                                                                                                             |
-| **FN-DSA**                                 | FFT over NTRU-Lattice-Based Digital Signature Algorithm (formerly Falcon). Compact lattice signatures. Not final.                                                                             |
-| **FS-ISAC**                                | Financial Services Information Sharing and Analysis Center.                                                                                                                                   |
-| **G7 CEG**                                 | G7 Cyber Expert Group. Published a coordinated financial-sector PQC roadmap in January 2026.                                                                                                  |
-| **Grover's algorithm**                     | Quantum search algorithm giving a quadratic speed-up against symmetric keys and hashes. Mitigated by doubling key size (use AES-256).                                                         |
-| **HKDF**                                   | HMAC-based Key Derivation Function (RFC 5869). Available in Java 25 via the KDF API (JEP 510).                                                                                                |
-| **HKMA**                                   | Hong Kong Monetary Authority. Publishes the Quantum Preparedness Index.                                                                                                                       |
-| **HMAC**                                   | Hash-based Message Authentication Code. Quantum-safe with adequate key and hash size.                                                                                                         |
-| **HNDL**                                   | Harvest Now, Decrypt Later. Recording encrypted data today to decrypt once a CRQC exists. Also "store now, decrypt later" (SNDL).                                                             |
-| **HPKE**                                   | Hybrid Public Key Encryption (RFC 9180). Standard KEM + KDF + AEAD construction; hybrid PQ variants in progress.                                                                              |
-| **HQC**                                    | Hamming Quasi-Cyclic. Code-based KEM selected by NIST in March 2025 as a backup to ML-KEM.                                                                                                    |
-| **HSM**                                    | Hardware Security Module. Tamper-resistant device that stores keys and performs crypto; core of bank PKI and payment systems.                                                                 |
-| **Hybrid key exchange**                    | Combining a classical (for example X25519) and a post-quantum (ML-KEM) key exchange so the result stays secure if either holds.                                                               |
-| **IETF**                                   | Internet Engineering Task Force. Standardises TLS, X.509 profiles, HPKE and hybrid groups.                                                                                                    |
-| **ISO 20022**                              | Financial messaging standard (XML/JSON), for example `pacs.008` customer credit transfer. Used by SWIFT, SEPA, many RTGS systems.                                                             |
-| **ISO 8583**                               | Card transaction messaging standard with fixed-size fields; constrains large PQC signatures.                                                                                                  |
-| **JCA**                                    | Java Cryptography Architecture. Provider-based crypto API (`KeyPairGenerator`, `Signature`, `Cipher`, `KEM`, `KDF`).                                                                          |
-| **JEP**                                    | JDK Enhancement Proposal.                                                                                                                                                                     |
-| **JEP 452**                                | Key Encapsulation Mechanism API (JDK 21).                                                                                                                                                     |
-| **JEP 496**                                | ML-KEM in the JDK (JDK 24).                                                                                                                                                                   |
-| **JEP 497**                                | ML-DSA in the JDK (JDK 24).                                                                                                                                                                   |
-| **JEP 510**                                | Key Derivation Function API, HKDF (final in JDK 25).                                                                                                                                          |
-| **JEP 527**                                | Post-Quantum Hybrid Key Exchange for TLS 1.3 (JDK 27; backported to JDK 25 in the October 2026 CPU).                                                                                          |
-| **JMH**                                    | Java Microbenchmark Harness. Used for reliable performance measurement.                                                                                                                       |
-| **JOSE / JWT**                             | JSON Object Signing and Encryption / JSON Web Token. PQ algorithm identifiers still in IETF drafts.                                                                                           |
-| **JSSE**                                   | Java Secure Socket Extension. The JDK's TLS implementation (`javax.net.ssl`).                                                                                                                 |
-| **KDF**                                    | Key Derivation Function. Derives keys from shared secrets.                                                                                                                                    |
-| **KEM**                                    | Key Encapsulation Mechanism. Public-key primitive that produces a random shared secret plus a ciphertext (encapsulation) for the recipient. Replaces RSA key transport and DH-style exchange. |
-| **KMS**                                    | Key Management Service (often cloud-hosted).                                                                                                                                                  |
-| **KYC**                                    | Know Your Customer. Identity data banks must retain for years, a prime HNDL target.                                                                                                           |
-| **LAMPS**                                  | IETF Limited Additional Mechanisms for PKIX and SMIME working group. Defines PQ and composite certificate formats.                                                                            |
-| **Lattice-based cryptography**             | Cryptography built on hard lattice problems (Module-LWE etc.). Basis of ML-KEM, ML-DSA, FN-DSA.                                                                                               |
-| **LMS / XMSS**                             | Stateful hash-based signature schemes (NIST SP 800-208). Used for firmware signing; require careful state management.                                                                         |
-| **LTS**                                    | Long-Term Support release (Java 8, 11, 17, 21, 25).                                                                                                                                           |
-| **MAS**                                    | Monetary Authority of Singapore.                                                                                                                                                              |
-| **ML-DSA**                                 | Module-Lattice-Based Digital Signature Algorithm (FIPS 204, formerly CRYSTALS-Dilithium). Parameter sets ML-DSA-44, -65, -87.                                                                 |
-| **ML-KEM**                                 | Module-Lattice-Based Key-Encapsulation Mechanism (FIPS 203, formerly CRYSTALS-Kyber). Parameter sets ML-KEM-512, -768, -1024.                                                                 |
-| **Module-LWE**                             | Module Learning With Errors. Lattice problem underpinning ML-KEM and ML-DSA.                                                                                                                  |
-| **Mosca's inequality**                     | If X (data shelf life) + Y (migration time) > Z (time to CRQC), the data is already at risk.                                                                                                  |
-| **MTU**                                    | Maximum Transmission Unit. Larger PQC handshakes can exceed one packet.                                                                                                                       |
-| **Named group**                            | TLS identifier for a key-exchange algorithm, for example `x25519`, `X25519MLKEM768`.                                                                                                          |
-| **NCSC**                                   | National Cyber Security Centre (UK).                                                                                                                                                          |
-| **NIST**                                   | US National Institute of Standards and Technology. Runs the PQC standardisation process.                                                                                                      |
-| **NIST IR 8547**                           | NIST report on transitioning to PQC. Final October 2026: quantum-vulnerable algorithms deprecated after 2030, disallowed after 2035.                                                          |
-| **NSA**                                    | US National Security Agency. Publishes CNSA 2.0.                                                                                                                                              |
-| **NTRU**                                   | Lattice-based encryption scheme family; available in Bouncy Castle, not a NIST standard.                                                                                                      |
-| **OMB M-26-15**                            | US Office of Management and Budget memo with federal PQC deadlines. Verify against primary source.                                                                                            |
-| **OSFI**                                   | Office of the Superintendent of Financial Institutions (Canada).                                                                                                                              |
-| **pacs.008**                               | ISO 20022 FI-to-FI Customer Credit Transfer message.                                                                                                                                          |
-| **PCI DSS**                                | Payment Card Industry Data Security Standard. v4.0 requirement 12.3.3 mandates annual review of crypto in use.                                                                                |
-| **PII**                                    | Personally Identifiable Information.                                                                                                                                                          |
-| **PKI**                                    | Public Key Infrastructure. CAs, certificates and keys establishing trust.                                                                                                                     |
-| **POS**                                    | Point of Sale terminal.                                                                                                                                                                       |
-| **PQC**                                    | Post-Quantum Cryptography. Classical algorithms believed secure against quantum computers; runs on ordinary hardware.                                                                         |
-| **Project Leap**                           | BIS Innovation Hub project testing quantum-safe communication between central banks.                                                                                                          |
-| **QKD**                                    | Quantum Key Distribution. Physics-based key exchange needing special hardware; not a replacement for PQC per major agencies.                                                                  |
-| **qLDPC**                                  | Quantum Low-Density Parity-Check codes. Error-correction approach that may reduce qubit counts versus surface codes.                                                                          |
-| **QSFF**                                   | Quantum Safe Financial Forum, hosted by Europol.                                                                                                                                              |
-| **Qubit (physical / logical)**             | Physical qubit: hardware unit, error-prone. Logical qubit: error-corrected qubit built from many physical ones.                                                                               |
-| **RSA**                                    | Rivest-Shamir-Adleman public-key algorithm. Broken by Shor's algorithm.                                                                                                                       |
-| **RTS**                                    | Regulatory Technical Standards (EU), for example DORA's ICT risk management RTS.                                                                                                              |
-| **SecP256r1MLKEM768 / SecP384r1MLKEM1024** | Hybrid TLS groups combining NIST P-256 / P-384 ECDH with ML-KEM. Also added by JEP 527.                                                                                                       |
-| **SHA-2 / SHA-3**                          | Secure hash families. Quantum-safe at 256 bits and above.                                                                                                                                     |
-| **Shor's algorithm**                       | Quantum algorithm that factors integers and computes discrete logarithms efficiently, breaking RSA, DH and ECC.                                                                               |
-| **Side-channel attack**                    | Attack using timing, power or other leakage from an implementation rather than the math.                                                                                                      |
-| **SLH-DSA**                                | Stateless Hash-Based Digital Signature Algorithm (FIPS 205, formerly SPHINCS+). Conservative, large and slow signatures. Not in the JDK; use Bouncy Castle.                                   |
-| **Surface code**                           | Standard quantum error-correction code assumed in many qubit estimates.                                                                                                                       |
-| **SWIFT**                                  | Society for Worldwide Interbank Financial Telecommunication. Global messaging network with its own PKI.                                                                                       |
-| **TLS 1.3**                                | Transport Layer Security version 1.3 (RFC 8446). Supports hybrid PQ key exchange via named groups.                                                                                            |
-| **Trust now, forge later**                 | Future risk that classical signatures (certificates, signed records, code) become forgeable once a CRQC exists.                                                                               |
-| **X25519MLKEM768**                         | Hybrid TLS 1.3 named group combining X25519 and ML-KEM-768. Default first choice in current JDK 25 and JDK 27.                                                                                |
-| **X25519 / X448**                          | Curve25519 / Curve448 Diffie-Hellman functions. Quantum-vulnerable; used as the classical half of hybrid schemes.                                                                             |
-| **X.509**                                  | Standard certificate format used by PKI and TLS.                                                                                                                                              |
+## Acronyms
+
+| Acronym | Stands for | In this project |
+|---------|------------|-----------------|
+| AAD | Additional Authenticated Data | The `payments-v1` label authenticated, not encrypted, by AES-GCM in `HybridEnvelope` |
+| AEAD | Authenticated Encryption with Associated Data | AES-GCM: confidentiality and integrity in one step |
+| AES | Advanced Encryption Standard | AES-256 protects the payload; considered quantum-safe |
+| AI | Artificial intelligence | Mentioned only in platform rules (AI-text policies) |
+| ANSSI | Agence nationale de la sécurité des systèmes d'information | French cybersecurity agency; favours PQC over QKD |
+| API | Application programming interface | The JCA `KEM` and `KDF` APIs |
+| ATM | Automated teller machine | Example of long-lived devices that need trusted code signing |
+| BIS | Bank for International Settlements | Ran Project Leap on quantum-safe links between central banks |
+| BSI | Bundesamt für Sicherheit in der Informationstechnik | German cybersecurity agency; favours PQC over QKD |
+| CA | Certificate authority | Root CAs live 10 to 25 years, a long-term signature risk |
+| CBOM | Cryptography bill of materials | CycloneDX inventory format; output of a real crypto inventory |
+| CDN | Content delivery network | Among the first to deploy hybrid TLS groups |
+| CEG | Cyber Expert Group (G7) | Published the January 2026 financial-sector PQC roadmap |
+| CI | Continuous integration | GitHub Actions runs `mvn verify` and Markdown checks |
+| CMS | Cryptographic Message Syntax | Bouncy Castle added KEM-based key management for CMS (also the name of a law firm cited as a source) |
+| CNSA | Commercial National Security Algorithm Suite | NSA's CNSA 2.0 timeline, which banks often copy |
+| CPU | Critical Patch Update | Oracle's quarterly Java patch; the October 2026 one brought hybrid TLS to JDK 25 |
+| CRQC | Cryptographically relevant quantum computer | A quantum computer able to break RSA and ECC; none exists as of 2026 |
+| CSA | Cloud Security Alliance | Published a research note on NIST IR 8547 |
+| CSIS | Center for Strategic and International Studies | Analysis of US banking post-quantum readiness |
+| CVE | Common Vulnerabilities and Exposures | Bouncy Castle 1.87 fixed twelve CVEs |
+| DER | Distinguished Encoding Rules | Encoding of ECDSA signatures (about 72 bytes for P-256) |
+| DH | Diffie-Hellman | Classical key exchange; broken by Shor's algorithm |
+| DHKEM | Diffie-Hellman-based key encapsulation mechanism | `KEM.getInstance("DHKEM")` with X25519, the classical half of the hybrid envelope |
+| DORA | Digital Operational Resilience Act | EU regulation on ICT risk in finance, including cryptography |
+| DR | (as in TL;DR) didn't read | The summary paragraph at the top of each article |
+| DSA | Digital Signature Algorithm | Classical signatures; quantum-vulnerable |
+| DSS | Data Security Standard (PCI DSS) | Requirement 12.3.3: annual review of the cryptography in use |
+| EC | Elliptic curve | JCA key-pair algorithm flagged by `CryptoInventory` |
+| ECC | Elliptic-curve cryptography | ECDH, ECDSA, EdDSA; broken by Shor's algorithm |
+| ECDH | Elliptic-curve Diffie-Hellman | Classical key agreement; replaced by ML-KEM or hybrid |
+| ECDSA | Elliptic Curve Digital Signature Algorithm | Classical signatures; replaced by ML-DSA |
+| EMV | Europay, Mastercard, Visa | Chip-card standard with its own long-lived PKI |
+| EO | Executive Order | US EO 14412 on federal PQC deadlines (to verify against the primary source) |
+| EU | European Union | Coordinated PQC roadmap: start by 2026, high-risk use cases by 2030 |
+| EY | Ernst & Young | Consultancy; source of the FINMA summary and the 8% roadmap figure |
+| FCA | Financial Conduct Authority | UK regulator; urged firms to act on quantum risk |
+| FI | Financial institution | Banks, insurers and payment processors, the series' audience |
+| FINMA | Swiss Financial Market Supervisory Authority | Expects a board-approved PQC roadmap by mid-2027 |
+| FIPS | Federal Information Processing Standard | FIPS 203, 204 and 205 are the final PQC standards |
+| FN | (as in FN-DSA) FFT over NTRU lattices | FN-DSA (Falcon), FIPS 206, still a draft |
+| GCM | Galois/Counter Mode | AES-GCM in `HybridEnvelope` |
+| HKDF | HMAC-based Key Derivation Function | Combines the X25519 and ML-KEM secrets via the JDK 25 KDF API |
+| HKMA | Hong Kong Monetary Authority | Published a Quantum Preparedness Index for banks |
+| HMAC | Hash-based message authentication code | Quantum-safe; the base of HKDF |
+| HNDL | Harvest now, decrypt later | Recording encrypted data today to decrypt it once a CRQC exists |
+| HPKE | Hybrid Public Key Encryption (RFC 9180) | The reviewed construction to use in production instead of a home-made combiner |
+| HQC | Hamming Quasi-Cyclic | Code-based KEM selected by NIST as a backup to ML-KEM |
+| HSM | Hardware security module | Holds bank keys; PQC support lags software |
+| HTML | HyperText Markup Language | Speaker notes live in HTML comments in the Marp deck |
+| HTTP | Hypertext Transfer Protocol | Header size limits matter for large PQC signatures in tokens |
+| ICT | Information and communication technology | DORA's ICT risk-management rules |
+| ID | Identifier | Algorithm IDs in ciphertext headers make crypto agility possible |
+| IETF | Internet Engineering Task Force | Standardises hybrid TLS groups and PQ certificates |
+| IR | Interagency or Internal Report (NIST) | NIST IR 8547, the PQC transition report, final October 2026 |
+| ISO | International Organization for Standardization | ISO 20022 payment messages and ISO 8583 card messages |
+| IT | Information technology | Used in its general sense |
+| IV | Initialization vector | The 12-byte random nonce for AES-GCM |
+| JCA | Java Cryptography Architecture | `KeyPairGenerator`, `KEM`, `KDF`, `Signature`, `Cipher`; all examples use it |
+| JDK | Java Development Kit | JDK 25 LTS ships ML-KEM, ML-DSA, HKDF and (since the October 2026 CPU) hybrid TLS |
+| JEP | JDK Enhancement Proposal | JEPs 452, 496, 497, 510 and 527 |
+| JMH | Java Microbenchmark Harness | Planned for performance numbers; none are quoted yet |
+| JOSE | JSON Object Signing and Encryption | PQ algorithm identifiers are still IETF drafts |
+| JPEG | Joint Photographic Experts Group (image format) | Banner and diagram format for InfoQ and DZone |
+| JSON | JavaScript Object Notation | The sample payment record in `HybridEnvelope` |
+| JSSE | Java Secure Socket Extension | The JDK's TLS stack; gets hybrid key exchange by default |
+| JVM | Java Virtual Machine | `HybridTls` asks it which key-exchange group it offers first |
+| JWT | JSON Web Token | Short-lived; lower harvest-now-decrypt-later priority |
+| KB | Kilobyte | Signature and handshake sizes |
+| KDF | Key derivation function | `javax.crypto.KDF` (JEP 510) |
+| KEM | Key encapsulation mechanism | `javax.crypto.KEM`; produces a shared secret plus an encapsulation |
+| KMS | Key management service | Cloud key stores to check for PQC support |
+| KYC | Know your customer | Identity records kept for years, a prime harvest target |
+| LAMPS | Limited Additional Mechanisms for PKIX and SMIME (IETF working group) | Defines PQ and composite certificate formats |
+| LTS | Long-term support | Java 25 is the current LTS |
+| MAS | Monetary Authority of Singapore | Proposed migration plans by June 2027 |
+| MIT | Massachusetts Institute of Technology (license) | The repo's license |
+| ML | Module-lattice (as in ML-KEM, ML-DSA) | FIPS 203 ML-KEM and FIPS 204 ML-DSA |
+| MR1 | Maintenance Release 1 | Brought the KEM API to Java SE 17 |
+| MTU | Maximum transmission unit | Larger PQC handshakes can exceed one packet |
+| NCSC | National Cyber Security Centre (UK) | Favours PQC over QKD |
+| NIST | National Institute of Standards and Technology | Publishes the PQC standards and IR 8547 |
+| NSA | National Security Agency | Publishes CNSA 2.0 |
+| NSS | National security systems | The US systems CNSA 2.0 applies to |
+| OAEP | Optimal Asymmetric Encryption Padding | RSA-OAEP key wrapping, which a KEM replaces |
+| OMB | Office of Management and Budget | US memo M-26-15 on federal PQC deadlines (to verify) |
+| OSFI | Office of the Superintendent of Financial Institutions | Canadian regulator; published quantum readiness phases |
+| PACT | HKMA practitioner guide for quantum preparedness | Hong Kong guidance for banks |
+| PCI | Payment Card Industry | PCI DSS requirement 12.3.3 |
+| PDF | Portable Document Format | The Speaker Deck upload |
+| PII | Personally identifiable information | Customer data encrypted with the hybrid envelope |
+| PKCS12 | Public-Key Cryptography Standards #12 | Keystore format built by `TestKeyStores` with keytool |
+| PKI | Public key infrastructure | CAs, certificates and keys; the slow part of the migration |
+| PNG | Portable Network Graphics | Rendered diagrams and banners |
+| POS | Point of sale | Long-lived terminals signed with quantum-vulnerable keys |
+| PPTX | PowerPoint Open XML presentation | The editable deck for Google Slides and Keynote |
+| PQ | Post-quantum | PQ roots, PQ signatures |
+| PQC | Post-quantum cryptography | Classical algorithms designed to resist quantum attacks |
+| PRD | Product requirements document | `docs/context.md` serves as the series PRD |
+| QKD | Quantum key distribution | Physics-based key exchange; not a replacement for PQC |
+| RACI | Responsible, accountable, consulted, informed | Ownership matrix in the DZone governance article |
+| RFC | Request for Comments (IETF) | RFC 9180 (HPKE), RFC 8446 (TLS 1.3) |
+| RSA | Rivest-Shamir-Adleman | Classical public-key algorithm; broken by Shor's algorithm |
+| RTGS | Real-time gross settlement | Market infrastructure that needs hybrid TLS and PQ signatures |
+| RTS | Regulatory Technical Standards | DORA's ICT risk-management RTS |
+| SE | Standard Edition (Java SE) | Java SE 17 received the KEM API via MR1 |
+| SHA | Secure Hash Algorithm | SHA-256 and SHA-384 stay quantum-safe |
+| SHA2 | SHA-2 family | As in SLH-DSA-SHA2-128s |
+| SHA256 | SHA-256 | As in HKDF-SHA256 |
+| SIB | Systemically important bank (D-SIB) | Singapore's D-SIBs in the MAS proposal |
+| SLH | Stateless hash-based (as in SLH-DSA) | FIPS 205; `ArchiveSigner` via Bouncy Castle |
+| SPHINCS | Original name of SLH-DSA (SPHINCS+) | Renamed SLH-DSA in FIPS 205 |
+| SWIFT | Society for Worldwide Interbank Financial Telecommunication | Global messaging network with its own PKI |
+| TL | (as in TL;DR) too long | The summary paragraph at the top of each article |
+| TLS | Transport Layer Security | TLS 1.3 with the hybrid `X25519MLKEM768` group |
+| UK | United Kingdom | FCA and NCSC |
+| US | United States | NIST, NSA, OMB, Treasury |
+| X25519MLKEM768 | X25519 + ML-KEM-768 hybrid TLS group | First default named group in JDK 27 and patched JDK 25 |
+| XML | Extensible Markup Language | ISO 20022 `pacs.008` messages signed with ML-DSA |
+
+## Other terms
+
+| Term | Meaning |
+|------|---------|
+| Bouncy Castle | Open-source Java crypto provider; used here only for SLH-DSA, passed per call |
+| Crypto agility | Changing algorithms through configuration and versioned formats, without rewriting applications |
+| Grover's algorithm | Quantum search with a quadratic speed-up against symmetric keys; answered by AES-256 |
+| Hybrid key exchange | Combining a classical and a post-quantum secret so the result holds if either one does |
+| Implicit rejection | ML-KEM returns a pseudo-random secret for a tampered encapsulation instead of throwing |
+| Lattice-based cryptography | Cryptography built on hard lattice problems (Module-LWE); basis of ML-KEM and ML-DSA |
+| Mosca's inequality | If data shelf life plus migration time exceeds time to a CRQC, the data is already at risk |
+| pacs.008 | ISO 20022 FI-to-FI customer credit transfer message |
+| Shor's algorithm | Quantum algorithm that breaks RSA, DH and ECC |
+| Trust now, forge later | Classical signatures become forgeable once a CRQC exists |
+
+Bouncy Castle, Corretto, Temurin, Marp and Keynote are product names, not acronyms.
