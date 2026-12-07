@@ -1,5 +1,5 @@
 ---
-title: "Post-quantum Java 25 in practice: ML-KEM, ML-DSA and hybrid TLS with plain JCA"
+title: "Post-quantum Java 25: ML-KEM, ML-DSA and hybrid TLS in plain JCA"
 published: false
 description: "The JCA calls behind ML-KEM, ML-DSA, a hybrid X25519 + ML-KEM envelope and hybrid TLS 1.3 on Java 25, with JUnit tests and measured key and signature sizes."
 tags: java, security, cryptography, tutorial
@@ -42,7 +42,7 @@ The patch level matters for the TLS lines. On a JDK 25 build from before the Oct
 
 ## What the JDK already gives you
 
-Here's the map of what you get without adding a dependency:
+What you get without adding a dependency:
 
 - **`javax.crypto.KEM`** ([JEP 452](https://openjdk.org/jeps/452), JDK 21): the generic key encapsulation API. ML-KEM and DHKEM both plug into it.
 - **ML-KEM** ([JEP 496](https://openjdk.org/jeps/496), JDK 24): `KeyPairGenerator` and `KEM` with the name `"ML-KEM"`.
@@ -56,7 +56,7 @@ Two things are missing. SLH-DSA (the hash-based signature standard, FIPS 205) is
 
 If you've used RSA to wrap a key, ML-KEM will feel odd at first. You don't encrypt a key you chose. The sender calls `encapsulate()` on the recipient's public key and gets two things back: a fresh 32-byte secret and an encapsulation to send over the wire. The recipient runs `decapsulate()` on that encapsulation and gets the same secret.
 
-Here are the three calls, trimmed from `MlKemKeyExchange.java` (Javadoc removed, `ALGORITHM` is `"ML-KEM"`):
+The three calls, trimmed from `MlKemKeyExchange.java` (Javadoc removed, `ALGORITHM` is `"ML-KEM"`):
 
 ```java
 public static KeyPair generateKeyPair(NamedParameterSpec params) throws GeneralSecurityException {
@@ -76,7 +76,7 @@ public static SecretKey decapsulate(PrivateKey own, byte[] encapsulation) throws
 
 You pick the parameter set with `NamedParameterSpec.ML_KEM_768`. With ML-KEM-768 the encapsulation is 1,088 bytes and the secret is 32 bytes. The public key is 1,184 bytes raw, and `getEncoded()` returns 1,206 because the X.509 encoding adds a header. Keep that difference in mind when you size a database column.
 
-The behaviour worth knowing early is what happens with a corrupted encapsulation. ML-KEM uses implicit rejection: `decapsulate()` doesn't throw, it hands you a different secret. This test from `MlKemKeyExchangeTest` pins it (trimmed to the interesting lines):
+The behavior worth knowing early is what happens with a corrupted encapsulation. ML-KEM uses implicit rejection: `decapsulate()` doesn't throw, it hands you a different secret. This test from `MlKemKeyExchangeTest` pins it (trimmed to the interesting lines):
 
 ```java
 byte[] tampered = sent.encapsulation().clone();
@@ -162,13 +162,13 @@ public static boolean verify(PublicKey key, byte[] message, byte[] signature) th
 
 If you've written ECDSA code, the only change is the algorithm name and `NamedParameterSpec.ML_DSA_65` at key generation. The demo signs a small ISO 20022 pacs.008 fragment with it.
 
-The code is easy, and the sizes are where your planning goes. An ML-DSA-65 signature is 3,309 bytes, and the encoded public key is 1,974 bytes (1,952 raw). For comparison, an Ed25519 signature is 64 bytes, ECDSA P-256 about 72 bytes in DER and RSA-2048 256 bytes. ML-DSA-44 signatures come in at 2,420 bytes and ML-DSA-87 at 4,627. A signature column sized for ECDSA, a JWT that travels in an HTTP header or a message broker with a strict size limit will all notice.
+The code is easy, and the sizes are where your planning goes. An ML-DSA-65 signature is 3,309 bytes, and the encoded public key is 1,974 bytes (1,952 raw). For comparison, ECDSA P-256 is about 72 bytes in DER and RSA-2048 256 bytes. A signature column sized for ECDSA, a JWT that travels in an HTTP header or a message broker with a strict size limit will all notice.
 
 For documents that must stay verifiable for decades (contracts, audit logs), the repo's `ArchiveSigner` uses SLH-DSA-SHA2-128s from Bouncy Castle. Its signatures are 7,856 bytes and signing is slow, but its security rests only on hash functions.
 
 ## Hybrid TLS: mostly a JDK upgrade
 
-This is the cheapest win in the whole repo, because you don't write any code for it. JEP 527 puts `X25519MLKEM768` first in the default named groups, so a Java client on a current JDK 25 build already offers a hybrid key share in its ClientHello. If the server supports it, the session keys are quantum-safe. If not, the handshake falls back to x25519 like before.
+This is the cheapest win in the whole repo, because you don't write any code for it. JEP 527 puts `X25519MLKEM768` first in the default named groups, so a Java client on a current JDK 25 build already offers a hybrid key share in its ClientHello. If the server supports it, the session keys are protected against harvest now, decrypt later. Authentication is still classical. If not, the handshake falls back to x25519 like before.
 
 ![Sequence diagram of a TLS 1.3 handshake from a Java client on JDK 25 with the October 2026 CPU or JDK 27: the ClientHello carries an X25519MLKEM768 key share of about 1.2 KB plus a 32-byte x25519 share; a server that supports the hybrid group answers with a hybrid key share and both secrets form the session keys, while a classical-only server answers with x25519 and the session stays recordable for later decryption](diagrams/hybrid-tls-handshake.png)
 
@@ -200,8 +200,6 @@ That one keeps x25519 as a fallback. Leave it out and peers without ML-KEM can't
 `HybridTlsTest` doesn't trust the API alone, it runs a real local TLS 1.3 handshake. A server that allows only `X25519MLKEM768` accepts a client that offers it, and rejects a client that offers only x25519. In the rejection case JSSE throws `SSLProtocolException`, which is a subtype of `SSLException`, so the test asserts on `SSLException`.
 
 ## Gotchas worth knowing before you ship
-
-Here are the sharp edges I'd check before shipping:
 
 - **Tampering doesn't throw at decapsulation.** Implicit rejection means the error shows up as `AEADBadTagException` in AES-GCM. Log and alert on that, not on the KEM call.
 - **Bigger ClientHello.** The hybrid key share adds about 1.2 KB. Old middleboxes can drop large ClientHello messages, so test your firewalls, load balancers and TLS-inspecting proxies before you pin anything.

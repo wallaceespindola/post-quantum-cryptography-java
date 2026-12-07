@@ -54,11 +54,11 @@ Shared diagrams (canonical sources in `docs/diagrams/`, copy the source and PNG 
 
 | Platform | Angle | Working title | Code | Diagrams |
 |----------|-------|---------------|------|----------|
-| Dev.to | Hands-on: the four JCA calls that matter and how to run them | Post-quantum Java 25 in practice: ML-KEM, ML-DSA and hybrid TLS with plain JCA | `MlKemKeyExchange`, `HybridEnvelope`, `PaymentSigner`, `HybridTls` | hybrid-envelope, hybrid-tls-handshake |
-| DZone | Governance and process: inventory, ownership, gates, regulator timeline, what to measure | Post-quantum migration in banks: governing the move off RSA and ECC | `CryptoInventory`, `HybridTls.requireHybrid` | migration-roadmap, bank-pqc-touchpoints (JPEG) |
+| Dev.to | Hands-on: the four JCA calls that matter and how to run them | Post-quantum Java 25: ML-KEM, ML-DSA and hybrid TLS in plain JCA | `MlKemKeyExchange`, `HybridEnvelope`, `PaymentSigner`, `HybridTls` | hybrid-envelope, hybrid-tls-handshake |
+| DZone | Governance and process: inventory, ownership, gates, regulator timeline, what to measure | Post-quantum migration in banks: governing the exit from RSA | `CryptoInventory`, `HybridTls.requireHybrid` | migration-roadmap, bank-pqc-touchpoints (JPEG) |
 | Medium | Opinion essay: harvest now, decrypt later is a data-retention problem, not a future one | Is your bank already late for a computer that doesn't exist yet? | one short `HybridTls` call at most | hndl-timeline |
 | LinkedIn | Solution architect's comparison: TLS by default vs application-level hybrid, JDK vs Bouncy Castle, ML-DSA vs SLH-DSA, HSM timing | Hybrid or pure post-quantum? The choices I'd make for a bank's Java estate | `HybridEnvelope.combine`, `HybridTls.requireHybrid` | bank-pqc-touchpoints, signature-sizes |
-| Substack | Code & Coffee habit: check which key exchange your JVM picks first, every patch cycle | Ask your JVM one question after every patch | `HybridTls.defaultNamedGroups`, `CryptoInventory` | hybrid-tls-handshake |
+| Substack | Code & Coffee habit: check which key exchange your JVM picks first, every patch cycle | Ask your JVM two questions after every patch | `HybridTls.defaultNamedGroups`, `CryptoInventory` | hybrid-tls-handshake |
 | InfoQ | Trend analysis: PQC moved from standards documents to runtime defaults, and what that shifts for finance | Post-Quantum Cryptography Moves from Standards to Runtime Defaults in Finance | none or one short call | own originals (JPEG) |
 | JavaPro | Code walkthrough: design choices, full listings, test mapping | From FIPS 203 to tested Java: quantum-safe payment crypto on JDK 25 | all classes and tests | own originals |
 | Hashnode | Build log: what broke while building the examples and how each fix is pinned by a test | What I learned building a hybrid post-quantum envelope in Java | `HybridEnvelope`, `MlKemKeyExchangeTest`, `HybridTlsTest`, `TestKeyStores` | hybrid-envelope |

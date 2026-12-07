@@ -10,7 +10,7 @@ config:
     height: 540
 ---
 xychart-beta
-    title "Signature size in bytes, measured on JDK 25 and Bouncy Castle 1.87 (SLH-DSA-SHA2-128s)"
+    title "Signature size in bytes (ML-DSA-65 and SLH-DSA-SHA2-128s measured, others standard sizes)"
     x-axis ["Ed25519", "ECDSA P-256", "RSA-2048", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87", "SLH-DSA"]
     y-axis "bytes" 0 --> 8000
     bar [64, 72, 256, 2420, 3309, 4627, 7856]

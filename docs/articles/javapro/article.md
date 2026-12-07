@@ -7,11 +7,11 @@
 
 ---
 
-**TL;DR:** JDK 25 ships ML-KEM, ML-DSA, HKDF and hybrid TLS, so most post-quantum work for a payment system is plain JCA. This walkthrough shows six small classes, the design choice behind each one and the JUnit test that pins it.
+**TL;DR:** JDK 25 ships ML-KEM, ML-DSA, HKDF and, since the October 2026 update, hybrid TLS, so most post-quantum work for a payment system is plain JCA. This walkthrough shows six small classes, the design choice behind each one and the JUnit test that pins it.
 
 ## Abstract
 
-NIST finalised FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) in August 2024. This article follows them into tested Java 25 code for a bank: ML-KEM, a hybrid envelope, ML-DSA and SLH-DSA signatures, hybrid TLS 1.3 and a crypto inventory, each with its design choice, full listing and test.
+NIST finalized FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) in August 2024. This article follows them into tested Java 25 code for a bank: ML-KEM, a hybrid envelope, ML-DSA and SLH-DSA signatures, hybrid TLS 1.3 and a crypto inventory, each with its design choice, full listing and test.
 
 ---
 
@@ -19,9 +19,9 @@ NIST finalised FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) in Au
 
 Payment systems rely on key exchange, long-term encryption and signatures, and a quantum computer would break the public-key part of all three. Traffic recorded today can be decrypted later, so this is already a problem.
 
-The Java side is smaller than most teams expect. JDK 24 added ML-KEM ([JEP 496](https://openjdk.org/jeps/496)) and ML-DSA ([JEP 497](https://openjdk.org/jeps/497)), JDK 25 finalised HKDF ([JEP 510](https://openjdk.org/jeps/510)), and hybrid TLS 1.3 key exchange ([JEP 527](https://openjdk.org/jeps/527)) came with JDK 27 and was backported to JDK 25 in the October 2026 Critical Patch Update.
+The Java side is smaller than most teams expect. JDK 24 added ML-KEM ([JEP 496](https://openjdk.org/jeps/496)) and ML-DSA ([JEP 497](https://openjdk.org/jeps/497)), JDK 25 finalized HKDF ([JEP 510](https://openjdk.org/jeps/510)), and hybrid TLS 1.3 key exchange ([JEP 527](https://openjdk.org/jeps/527)) came with JDK 27 and was backported to JDK 25 in the October 2026 Critical Patch Update.
 
-This article is for the people who will read the diff. The code is in [post-quantum-cryptography-java](https://github.com/wallaceespindola/post-quantum-cryptography-java), and the sizes below come from `make run` on Corretto 25.0.5 with Bouncy Castle 1.87. Listings omit the package and import lines; the rest is copied unchanged.
+This article is for the people who will read the diff. The code is in [post-quantum-cryptography-java](https://github.com/wallaceespindola/post-quantum-cryptography-java), and the sizes below come from `make run` on Corretto 25.0.5 with Bouncy Castle 1.87. Listings omit the package line and JDK imports; the rest is copied unchanged.
 
 ![Component diagram of the six classes and the JDK 25 APIs they call: KEM, KDF, Cipher, Signature, SSLParameters and KeyStore, plus Bouncy Castle for SLH-DSA](diagrams/pqc-classes-apis.png)
 
@@ -70,7 +70,7 @@ public final class MlKemKeyExchange {
 
 The parameter set is an argument, so the same code serves ML-KEM-512, 768 and 1024. With ML-KEM-768 the encoded public key is 1,206 bytes (1,184 raw), the encapsulation 1,088 bytes and the shared secret 32 bytes.
 
-The important behaviour isn't visible here. ML-KEM uses implicit rejection: a tampered encapsulation doesn't make `decapsulate` throw, it returns a different secret. The failure only appears at the next authenticated step.
+The important behavior isn't visible here. ML-KEM uses implicit rejection: a tampered encapsulation doesn't make `decapsulate` throw, it returns a different secret. The failure only appears at the next authenticated step.
 
 ## The hybrid envelope
 
@@ -153,11 +153,11 @@ public final class HybridEnvelope {
 
 The classical half uses the JDK's RFC 9180 `DHKEM`, so both halves share one KEM shape instead of mixing in `KeyAgreement`.
 
-`combine` feeds both secrets into HKDF-SHA256 and writes a label plus both encapsulations into `info`. That binding ties the key to exactly this pair of ciphertexts, and it turns implicit rejection into a hard failure: one flipped bit in the ML-KEM half gives a different key and an `AEADBadTagException` from GCM.
+`combine` feeds both secrets into HKDF-SHA256 and writes a label plus both encapsulations into `info`, which ties the key to exactly the bytes that were sent. Any change to either half gives a different key, so one flipped bit ends in an `AEADBadTagException` from GCM.
 
 The `aad` (`payments-v1` in the tests) is authenticated, not encrypted, so a record sealed for one message version can't be opened as another. Every seal derives a fresh key, so a random 12-byte IV is safe. The overhead is 1,148 bytes: 32 for DHKEM, 1,088 for ML-KEM, 12 for the IV and 16 for the tag.
 
-As the Javadoc says, this is a teaching combiner. It binds the encapsulations but not the public keys, as IETF hybrid designs do. In production I'd use a reviewed construction such as HPKE with a hybrid KEM.
+As the Javadoc says, this is a teaching combiner. It binds the encapsulations but, unlike IETF hybrid designs, not the public keys. In production I'd use a reviewed construction such as HPKE with a hybrid KEM.
 
 ## ML-DSA for payment messages
 
@@ -201,6 +201,9 @@ It reads like any RSA or ECDSA `Signature` code. The difference is size: an ML-D
 Contracts and audit logs are verified for decades. SLH-DSA suits them because it rests on hash functions only. The JDK doesn't ship it:
 
 ```java
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.jcajce.spec.SLHDSAParameterSpec;
+
 /**
  * SLH-DSA (FIPS 205) hash-based signatures for long-term archives: contracts, audit logs, statements.
  * The JDK does not ship SLH-DSA, so this class uses Bouncy Castle, passed per call instead of being
@@ -237,7 +240,7 @@ public final class ArchiveSigner {
 }
 ```
 
-`BC` is a private provider instance passed to each `getInstance` call. `Security.addProvider` would save a line, and it would also add a second ML-KEM and ML-DSA implementation to the whole JVM, where provider order decides who gets which. Per call, the blast radius is one class. SLH-DSA-SHA2-128s gives 7,856-byte signatures at the cost of slow signing, a fair trade for archives.
+`BC` is a private provider instance passed to each `getInstance` call. `Security.addProvider` would save a line, and it would also add a second ML-KEM and ML-DSA implementation to the whole JVM, where provider order decides who gets which. Per call, the blast radius is one class.
 
 ![Close-up of a blue circuit board with chips and traces](images/circuit-board.jpg)
 
@@ -436,12 +439,14 @@ The `pom.xml` targets Java 25 with one runtime dependency (trimmed):
         <bouncycastle.version>1.87</bouncycastle.version>
         <junit.version>5.14.5</junit.version>
     </properties>
+    <dependencies>
         <!-- Only for SLH-DSA (FIPS 205), which the JDK does not ship. Everything else is plain JCA. -->
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
             <version>${bouncycastle.version}</version>
         </dependency>
+    </dependencies>
 ```
 
 JaCoCo 0.8.16 fails `mvn verify` below 80% line coverage.
@@ -456,7 +461,7 @@ JaCoCo 0.8.16 fails `mvn verify` below 80% line coverage.
 
 ## Conclusion
 
-On JDK 25, post-quantum cryptography for payments is mostly plain JCA. What deserves review is around the calls: the KEM shape, the HKDF info, the AAD, the provider scope and where to pin a TLS group. Each has a test that fails if someone changes it.
+On JDK 25, post-quantum cryptography for payments is mostly plain JCA. What deserves review is around the calls: the KEM shape, the HKDF info, the AAD, the provider scope and where to pin a TLS group. Most have a test that fails if someone changes them; the HKDF info and provider scope still rely on review.
 
 Which would your team's review catch first: a missing AAD, a globally registered provider or a pinned TLS group on a public endpoint?
 

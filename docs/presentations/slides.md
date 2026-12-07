@@ -346,7 +346,7 @@ For an ISO 20022 message in XML that's fine. For card messages with fixed-length
 ![h:420](diagrams/signature-sizes.png)
 
 <!--
-Measured on JDK 25 and Bouncy Castle 1.87. SLH-DSA is the conservative choice, hash-based, good for archives and contracts that must verify in 30 years, at almost 8 KB a signature and slow signing.
+ML-DSA-65 and SLH-DSA are measured in the repo on JDK 25 and Bouncy Castle 1.87; the classical bars are standard sizes. SLH-DSA is the conservative choice, hash-based, good for archives and contracts that must verify in 30 years, at almost 8 KB a signature and slow signing.
 Plan for this in database columns, Kafka message limits, HTTP headers if you put signed tokens there, and certificate chains.
 -->
 

@@ -7,7 +7,7 @@ Primary zone: Security. Additional zones: Java, Software Design and Architecture
 Tags: post-quantum-cryptography, java, security, banking, governance, tls
 -->
 
-# Post-quantum migration in banks: governing the move off RSA and ECC
+# Post-quantum migration in banks: governing the exit from RSA
 
 ![Dark abstract banner with a padlock at the center of atom-like orbits over a dotted lattice grid, with the words Govern the migration](banner.jpg)
 
@@ -124,7 +124,7 @@ The `location` field (`provider/type` or `keystore-type:alias`) is what makes ow
 
 `SYMMETRIC` is its own bucket because AES and HMAC aren't broken by Shor's algorithm. Grover's algorithm only shrinks the margin, so AES-128 should move to AES-256, but that's a parameter change, not a migration. Keeping it apart stops symmetric keys from inflating the "vulnerable" count.
 
-The repo's JUnit tests pin this behavior: the provider scan finds both `RSA` (vulnerable) and `ML-KEM` (safe), and a PKCS12 keystore with a `legacy-rsa` alias and a `signing-mldsa` alias gets one finding of each status. Running `make run` on Corretto 25.0.5 with Bouncy Castle 1.87 prints this summary line, among others:
+The repo's JUnit tests pin this behavior: the provider scan finds both `RSA` (vulnerable) and `ML-KEM` (safe), and a PKCS12 keystore with a `legacy-rsa` alias and a `signing-mldsa` alias gets one finding of each status. Running `make run` on Corretto 25.0.5 (JDK providers only, since Bouncy Castle is passed per call and never registered) prints this summary line, among others:
 
 ```text
 Inventory    12 quantum-vulnerable key-pair/KEM services in this JVM
@@ -192,7 +192,7 @@ public static SSLParameters requireHybrid(SSLParameters params) {
 }
 ```
 
-The code is two lines, and the policy decision behind it is much larger. `HybridTlsTest` in the repo runs a real local TLS 1.3 handshake against a server configured with `requireHybrid`. A client offering `X25519MLKEM768` connects, and a client offering only `x25519` is rejected with an `SSLException` (JSSE throws `SSLProtocolException`). That rejection is exactly what you want on a settlement link and exactly what you don't want on a public API with unknown clients.
+The code is a few lines, and the policy decision behind it is much larger. `HybridTlsTest` in the repo runs a real local TLS 1.3 handshake against a server configured with `requireHybrid`. A client offering `X25519MLKEM768` connects, and a client offering only `x25519` is rejected with an `SSLException` (JSSE throws `SSLProtocolException`). That rejection is exactly what you want on a settlement link and exactly what you don't want on a public API with unknown clients.
 
 So the governance rule is a question of scope. Hybrid preferred is the default everywhere, and it needs no change on a current JDK 25 build. Running `make run` shows the default order:
 
@@ -217,15 +217,15 @@ Without the end date, the exceptions pile up as permanent waivers and the migrat
 
 ## The regulator timeline
 
-Dates differ by jurisdiction and some are still proposals, so the roadmap has to track several clocks at once. The figure below lays out a bank programme against the milestones I'd plan around.
+Dates differ by jurisdiction and some are still proposals, so the roadmap has to track several clocks at once. The figure below lays out a bank program against the milestones I'd plan around.
 
 ![Gantt chart of a bank's post-quantum migration from 2026 to 2035: crypto inventory and CBOM 2026 to mid-2027; quick wins with JDK CPU, hybrid TLS and AES-256 from late 2026 to mid-2027; crypto agility in services 2027 to mid-2029; hybrid KEM for long-lived data and re-encryption mid-2027 to 2030; PQ signatures, PKI and HSM roots 2028 to 2032; retiring RSA and ECC 2031 to 2035. Regulator milestones: FINMA board-approved roadmap mid-2027, MAS plans due June 2027 as a proposal, EU high-risk use cases done by 2030, NIST IR 8547 deprecating RSA and ECC after 2030, and NIST disallowing them with the G7 planning horizon in 2035](diagrams/migration-roadmap.jpg)
 
-*Figure 2: A bank programme from 2026 to 2035 against regulator milestones. The phase lengths are my own estimate for a large estate.*
+*Figure 2: A bank program from 2026 to 2035 against regulator milestones. The phase lengths are my own estimate for a large estate.*
 
 | Element | Meaning |
 | --- | --- |
-| Bar | A programme phase, overlapping with the next |
+| Bar | A program phase, overlapping with the next |
 | Diamond | A regulator or standards milestone |
 
 The milestones, with their status:
@@ -269,7 +269,7 @@ This model has costs, and some of them are big enough to change the plan.
 - **Older JDKs:** estates on JDK 17 or 21 need Bouncy Castle or a backport. Oracle's [roadmap for PQC in LTS releases](https://inside.java/2026/08/07/post-quantum-cryptography-in-long-term-support-jdk-releases/) points to 2027 for those versions.
 - **Unfinished standards:** FN-DSA (FIPS 206) is still a draft, so it shouldn't appear in a production algorithm policy yet.
 
-There's also a case where the heavy process doesn't pay off: short-lived authentication between internal services. Tokens that live for minutes have little value to a harvest-now attacker, and the JOSE post-quantum algorithm identifiers are still drafts. Inventory them, but don't build gates around them before the long-lived data is covered.
+There's also a case where the heavy process doesn't pay off: short-lived authentication between internal services. Tokens that live for minutes have little value to a harvest-now attacker, and the JOSE post-quantum algorithm identifiers are, as far as I can tell, still drafts. Inventory them, but don't build gates around them before the long-lived data is covered.
 
 ## Summary
 

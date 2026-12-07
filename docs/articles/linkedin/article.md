@@ -6,13 +6,15 @@ github: https://github.com/wallaceespindola/
 description: A solution architect's comparison of post-quantum options for a bank's Java estate, from hybrid TLS by default to application-level envelopes, JDK vs Bouncy Castle, ML-DSA vs SLH-DSA and HSM timing.
 ---
 
+<!-- Hashtags for the share post (LinkedIn articles have no tag field): #postquantumcryptography #java #softwarearchitecture #cybersecurity #fintech #banking -->
+
 # Hybrid or pure post-quantum? The choices I'd make for a bank's Java estate
 
-![Banner reading Hybrid by design: a padlock at the centre of crossing orbital rings on a dark blue lattice grid](banner.png)
+![Banner reading Hybrid by design: a padlock at the center of crossing orbital rings on a dark blue lattice grid](banner.png)
 
 **TL;DR:** On a patched JDK 25, hybrid TLS is already on, so the real design work sits elsewhere: data at rest, signatures, older JDKs, HSMs and the PKI. Here's how I'd compare the options for a bank's Java estate, and which ones I'd pick.
 
-A bank's Java estate is rarely one thing. There is an API gateway facing the mobile app, a core banking platform that holds customer data for decades, a payments hub that signs ISO 20022 messages, an archive that must stay verifiable for decades and an internal PKI backed by HSMs. Since the October 2026 critical patch update, the JDK 25 under most of those services offers a post-quantum key exchange in TLS 1.3 by default.
+A bank's Java estate is rarely one thing. There is an API gateway facing the mobile app, a core banking platform that holds customer data for decades, a payments hub that signs ISO 20022 messages, an archive that must stay verifiable for decades and an internal PKI backed by HSMs. A JDK 25 service patched to the October 2026 critical patch update offers a post-quantum key exchange in TLS 1.3 by default.
 
 The questions an architect gets now are more specific. Is the TLS default enough, or do we need hybrid encryption at the application level? The rest follow from that: whether JDK 17 and 21 services wait for Oracle or move to Bouncy Castle, which signature algorithm goes where, and when to pin the hybrid group or leave the default alone. Below I compare the options and say which ones I'd choose. Every snippet comes from a tested repo: [post-quantum-cryptography-java on GitHub](https://github.com/wallaceespindola/post-quantum-cryptography-java).
 
@@ -20,13 +22,7 @@ The questions an architect gets now are more specific. Is the TLS default enough
 
 ## The criteria I compare on
 
-I score every option against the same five questions:
-
-- **Data lifetime:** how long the protected data must stay confidential or verifiable. A session token lasts minutes, a mortgage file decades.
-- **Who controls both ends:** a public endpoint talks to clients you don't control, an internal link has two ends you own.
-- **Size budget:** whether the payload, field or header can absorb kilobytes instead of bytes.
-- **Runtime reach:** which JDK versions and providers the service actually runs on.
-- **Key custody:** whether the private key may live in software, or has to stay in an HSM.
+I score every option against the same five questions. How long must the protected data stay confidential or verifiable? A session token lasts minutes, a mortgage file decades. Who controls both ends? A public endpoint talks to clients you don't control, an internal link has two ends you own. Can the payload, field or header absorb kilobytes instead of bytes? Which JDK versions and providers does the service actually run on? And may the private key live in software, or does it have to stay in an HSM?
 
 ## Hybrid TLS by default vs an application-level hybrid envelope
 
@@ -51,13 +47,13 @@ static SecretKey combine(SecretKey classical, SecretKey pq, byte[] ecdhEnc, byte
 
 Both secrets feed the extract step, so an attacker has to break both key exchanges. Both encapsulations are bound into the expand info, so neither can be swapped without changing the key. The cost is size: the measured envelope overhead is 1,148 bytes per record, most of it the 1,088-byte ML-KEM-768 encapsulation. The class comment says it plainly too: this is a teaching combiner, and production should use a reviewed construction such as HPKE with a hybrid KEM.
 
-So the split is simple. TLS by default for anything in transit. An envelope only where data lives long at rest or crosses intermediaries you don't trust.
+TLS by default for anything in transit. An envelope only where data lives long at rest or crosses intermediaries you don't trust.
 
 ## JDK built-in vs Bouncy Castle
 
 On JDK 25 the platform has what most services need: ML-KEM ([JEP 496](https://openjdk.org/jeps/496)), ML-DSA ([JEP 497](https://openjdk.org/jeps/497)), the KDF API and hybrid TLS. The built-in route means no extra dependency and patches arriving with the regular JDK update cycle.
 
-JDK 17 and 21 are a different story. According to [Oracle's roadmap on inside.java](https://inside.java/2026/08/07/post-quantum-cryptography-in-long-term-support-jdk-releases/), post-quantum support for those releases is planned for the first half of 2027 (dates still to confirm on Oracle's own pages). Until then, [Bouncy Castle](https://bouncycastle.org/latest_releases.html) is the practical option: it has offered ML-KEM, ML-DSA and SLH-DSA since version 1.79. It also ships SLH-DSA, which the JDK lacks; the repo signs with it through Bouncy Castle 1.87.
+JDK 17 and 21 are a different story. According to [Oracle's roadmap on inside.java](https://inside.java/2026/08/07/post-quantum-cryptography-in-long-term-support-jdk-releases/), post-quantum support for those releases is planned for the first half of 2027 (a roadmap, not shipped code). Until then, [Bouncy Castle](https://bouncycastle.org/latest_releases.html) is the practical option: it has offered ML-KEM, ML-DSA and SLH-DSA since version 1.79. The repo signs SLH-DSA with Bouncy Castle 1.87, since the JDK lacks it.
 
 The trade-off is ownership. Bouncy Castle is another provider to patch and track (1.87 was a security release), and it gives you no TLS default for free. I'd treat it as a bridge for older runtimes and the home for SLH-DSA, not as a reason to keep JDK 17 services alive longer.
 
@@ -69,9 +65,9 @@ The trade-off is ownership. Bouncy Castle is another provider to patch and track
 
 These two solve different problems, and the measured sizes show why.
 
-![Bar chart of signature sizes in bytes measured on JDK 25 and Bouncy Castle 1.87: Ed25519 64, ECDSA P-256 72, RSA-2048 256, ML-DSA-44 2420, ML-DSA-65 3309, ML-DSA-87 4627 and SLH-DSA-SHA2-128s 7856](diagrams/signature-sizes.png)
+![Bar chart of signature sizes in bytes, with ML-DSA-65 3309 and SLH-DSA-SHA2-128s 7856 measured in the repo on JDK 25 and Bouncy Castle 1.87, and reference sizes for Ed25519 64, ECDSA P-256 72, RSA-2048 256, ML-DSA-44 2420 and ML-DSA-87 4627](diagrams/signature-sizes.png)
 
-- **ML-DSA-65:** 3,309-byte signatures and a 1,974-byte encoded public key. Lattice-based and built into the JDK. Signing speed is fine; size is the cost. It fits ISO 20022 payloads such as `pacs.008`, where a few kilobytes more don't break anything.
+- **ML-DSA-65:** 3,309-byte signatures and a 1,974-byte encoded public key. Lattice-based and built into the JDK. Size is the cost. It fits ISO 20022 payloads such as `pacs.008`, where a few kilobytes more don't break anything.
 - **SLH-DSA-SHA2-128s:** 7,856-byte signatures and slow signing. Its security rests only on hash functions, which makes it the conservative choice. That's what I want for contracts and audit logs that must stay verifiable for decades, signed rarely and verified occasionally.
 
 Both are far larger than the 64 bytes of Ed25519 or the 256 bytes of RSA-2048. Neither fits a fixed-length ISO 8583 card message field, which is why card payments will follow the schemes and HSM vendors rather than a bank's own choice. I haven't run JMH benchmarks yet, so I don't put speed numbers on any of this.
@@ -92,7 +88,7 @@ public static SSLParameters requireHybrid(SSLParameters params) {
 
 ## HSM and PKI timing
 
-This is the slow part, and it sets the pace for everything with a signature. JEP 527 covers key exchange only. ML-DSA certificates for TLS authentication are not part of it, and composite certificates that pair a classical and a post-quantum key are still an IETF draft.
+This is the slow part, and it sets the pace for everything with a signature. JEP 527 covers key exchange only. ML-DSA certificates for TLS authentication are not part of it, and composite certificates that pair a classical and a post-quantum key are, as of this writing, an IETF draft.
 
 For many bank use cases, a key generated in software JCA isn't acceptable anyway. It has to live in an HSM, so the question becomes whether your HSM firmware supports ML-KEM and ML-DSA with FIPS 140-3 validation. I'd ask the HSM and core-banking vendors now and put post-quantum clauses in the next contract renewal. Root CAs live 10 to 25 years, so a post-quantum root planned today is not early.
 
@@ -113,13 +109,13 @@ So every stored ciphertext and signature should carry an algorithm identifier an
 
 ## Where it stops
 
-This approach has limits. The repo is a set of tested examples, not a production library, and its combiner is for teaching. I don't have performance numbers beyond sizes. Hybrid TLS protects only when both peers support the group, and it does nothing for data already captured. Card payments, HSM firmware and PKI roots depend on vendors and schemes more than on your code, so the architecture can be ready long before the ecosystem is.
+The repo is a set of tested examples, not a production library, and its combiner is for teaching. I don't have performance numbers beyond sizes. Hybrid TLS protects only when both peers support the group, and it does nothing for data already captured. Card payments, HSM firmware and PKI roots depend on vendors and schemes more than on your code.
 
 ## Summary
 
-For a bank on a patched JDK 25, transport is mostly handled. The decisions that need an architect are data at rest, which signature goes where, how older JDKs bridge the gap and when the HSMs and PKI can follow. Score each case on data lifetime, control of both ends, size budget, runtime and key custody, and the choice usually becomes clear.
+For a bank on a patched JDK 25, transport is mostly handled. The decisions that need an architect are data at rest, which signature goes where, how older JDKs bridge the gap and when the HSMs and PKI can follow. Score each case on data lifetime, control of both ends, size budget, runtime and key custody.
 
-Which of these is the hardest call in your estate right now: the older JDKs, the HSMs or the PKI? Let me know your thoughts in the comments.
+Which of these is the hardest call in your estate right now: the older JDKs, the HSMs or the PKI?
 
 ---
 
@@ -134,5 +130,3 @@ Wallace Espindola, Solution Architect
 GitHub: <https://github.com/wallaceespindola/><br>
 LinkedIn: <https://www.linkedin.com/in/wallaceespindola/><br>
 Speaker Deck: <https://speakerdeck.com/wallacese>
-
-**#postquantumcryptography #java #softwarearchitecture #cybersecurity #fintech #banking**

@@ -9,10 +9,10 @@ Tags: post-quantum cryptography, Java, ML-KEM, ML-DSA, financial services, secur
 
 **Key Takeaways**
 
-- Between August 2024 and October 2026, post-quantum cryptography moved from three NIST standards to a default in the Java runtime, so a current JDK 25 build now offers the hybrid `X25519MLKEM768` group first in every TLS 1.3 handshake without any code change.
+- Between August 2024 and October 2026, post-quantum cryptography moved from three NIST standards to a default in the Java runtime, so a current JDK 25 build now offers the hybrid `X25519MLKEM768` group first by default in TLS 1.3 handshakes without any code change.
 - Runtime defaults absorb the cheapest part of the migration, key exchange on connections where both ends support the hybrid group, and leave the expensive parts where they were: signatures, PKI, HSMs, long-lived data and governance.
 - Post-quantum signatures are an order of magnitude larger than the classical ones they replace, which turns certificate chains, fixed-length card message fields, database columns and message size limits into design questions rather than library questions.
-- Regulators and standards bodies are converging on two dates, 2030 for deprecating quantum-vulnerable public-key algorithms in high-risk systems and 2035 as the outer horizon, with supervisors such as FINMA asking for board-approved roadmaps well before that.
+- Regulators and standards bodies are converging on two dates, 2030, when NIST deprecates quantum-vulnerable public-key algorithms and the EU expects high-risk use cases migrated, and 2035 as the outer horizon, with supervisors such as FINMA asking for board-approved roadmaps well before that.
 - For a financial institution the useful first step is not a new library but an inventory of where cryptography lives, ranked by how long the protected data or signature has to stay trustworthy.
 
 ---
@@ -27,9 +27,9 @@ Tags: post-quantum cryptography, Java, ML-KEM, ML-DSA, financial services, secur
 
 ## From a future threat to a configuration default
 
-For most of the last decade, post-quantum cryptography (PQC) was discussed in financial institutions as a research topic with a date attached to it, usually the year someone expected a large quantum computer to appear. The discussion produced risk memos and awareness sessions, and it rarely produced change tickets, because there was nothing standard to change to.
+For most of the last decade, post-quantum cryptography (PQC) was discussed in financial institutions as a research topic with a date attached to it, usually the year someone expected a large quantum computer to appear.
 
-That is no longer the situation. NIST published the first three post-quantum standards in August 2024. The Java platform shipped the key encapsulation and signature algorithms from those standards in JDK 24 and the JDK 25 long-term support release. In October 2026, the quarterly Critical Patch Update (CPU) for JDK 25 made a hybrid post-quantum key exchange the first choice in TLS 1.3. A bank that applies that patch to its Java services now negotiates post-quantum key exchange with any peer that supports it, whether or not it has a quantum programme.
+That is no longer the situation. NIST published the first three post-quantum standards in August 2024. The Java platform shipped the key encapsulation and signature algorithms from those standards in JDK 24 and the JDK 25 long-term support release. In October 2026, the quarterly Critical Patch Update (CPU) for JDK 25 made a hybrid post-quantum key exchange the first choice in TLS 1.3. A bank that applies that patch to its Java services now negotiates post-quantum key exchange with any peer that supports it, whether or not it has a quantum program.
 
 This article looks at that shift as a pattern: a security capability that moved from standards documents into runtime defaults in roughly two years, and what that does to the shape of the remaining work. The focus is on banks, insurers and payment processors running large Java estates, because their data lifetimes and their regulators make the question concrete. The analysis draws on the companion repository, which contains Java 25 examples and tests for ML-KEM, ML-DSA, SLH-DSA and hybrid TLS, verified on Corretto 25.0.5 with the October 2026 CPU. It does not report results from a production migration.
 
@@ -57,13 +57,13 @@ The second is that the resource estimates keep falling. In 2019, Gidney and Eker
 
 The Java platform followed the standards closely. JDK 21 had already introduced a key encapsulation API, `javax.crypto.KEM` ([JEP 452](https://openjdk.org/jeps/452)). JDK 24, released in March 2025, added ML-KEM ([JEP 496](https://openjdk.org/jeps/496)) and ML-DSA ([JEP 497](https://openjdk.org/jeps/497)) to the built-in providers. JDK 25, the long-term support release of September 2025, made the Key Derivation Function API final ([JEP 510](https://openjdk.org/jeps/510)), which is what a hybrid scheme needs to combine a classical and a post-quantum secret.
 
-The step that changes the economics came next. [JEP 527](https://openjdk.org/jeps/527) adds hybrid key exchange groups to TLS 1.3 in JSSE, the Java TLS implementation: `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`. It shipped in JDK 27 in September 2026 and, as [described on inside.java](https://inside.java/2026/08/07/post-quantum-cryptography-in-long-term-support-jdk-releases/), was backported to JDK 25 with the October 2026 CPU. On that build, `X25519MLKEM768` is the first entry in the default list of named groups, so the client offers it first in every handshake. The same post describes an Oracle roadmap for post-quantum support in JDK 21 and 17 in the first half of 2027, and in JDK 11 and 8 in the second half. Those dates are a roadmap, not shipped code.
+The step that changes the economics came next. [JEP 527](https://openjdk.org/jeps/527) adds hybrid key exchange groups to TLS 1.3 in JSSE, the Java TLS implementation: `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`. It shipped in JDK 27 in September 2026 and, as planned in [the inside.java post](https://inside.java/2026/08/07/post-quantum-cryptography-in-long-term-support-jdk-releases/), was backported to JDK 25 with the October 2026 CPU (verified on Corretto 25.0.5). On that build, `X25519MLKEM768` is the first entry in the default list of named groups, so the client offers it first by default. The same post describes an Oracle roadmap for post-quantum support in JDK 21 and 17 in the first half of 2027, and in JDK 11 and 8 in the second half. Those dates are a roadmap, not shipped code.
 
 Outside the JDK, [Bouncy Castle](https://bouncycastle.org/latest_releases.html) has offered ML-KEM, ML-DSA and SLH-DSA since release 1.79, and it remains the option for SLH-DSA, which the JDK does not provide, and for estates that stay on older JDKs.
 
 ## The pattern: defaults absorb the cheap part
 
-A runtime default is a specific kind of change. Nobody files a ticket for it, nobody writes code for it and it reaches every service that is patched. Querying the default named groups on a patched JDK 25 shows the effect. The companion repository does it with a few lines of standard JSSE code:
+A runtime default is a specific kind of change. Nobody files a ticket for it, nobody writes code for it and it reaches every service that is patched. Querying the default named groups on a patched JDK 25 shows the effect. The companion repository does it with the body of `HybridTls.defaultNamedGroups()`, trimmed:
 
 ```java
 SSLContext ctx = SSLContext.getInstance("TLSv1.3");
@@ -79,15 +79,13 @@ On Corretto 25.0.5 the result starts with the hybrid group:
 
 The hybrid group combines classical X25519 with ML-KEM-768, so an attacker would have to break both to recover the session key. That design hedges against a weakness being found in the newer algorithm, which is the usual argument for running hybrids during the transition rather than pure post-quantum key exchange. A test in the repository runs a real local TLS 1.3 handshake against a server that allows only `X25519MLKEM768`: a hybrid client connects, and a client limited to `x25519` is rejected with an `SSLException`. For an interbank link where both ends are known to be patched, pinning the group this way turns a default into an enforced policy.
 
-Three properties of this change matter for architects.
+This change addresses the harvest-now-decrypt-later risk for traffic in transit, which is the part of the threat that is happening now. A recorded session negotiated with the hybrid group cannot be decrypted later by breaking X25519 alone.
 
-First, it addresses the harvest-now-decrypt-later risk for traffic in transit, which is the part of the threat that is happening now. A recorded session negotiated with the hybrid group cannot be decrypted later by breaking X25519 alone.
+It also depends on the peer. A Java client offers the hybrid group, and the connection uses it only if the server also supports it. Connections to legacy endpoints, partner systems or appliances that terminate TLS fall back to classical groups without any error. A default raises the average without showing which connections are still classical.
 
-Second, it depends on the peer. A Java client offers the hybrid group, and the connection uses it only if the server also supports it. Connections to legacy endpoints, partner systems or appliances that terminate TLS fall back to classical groups without any error. A default raises the average without showing which connections are still classical.
+And it covers key exchange only. JEP 527 does not add ML-DSA certificates to TLS authentication. Server and client certificates are still RSA or ECDSA, and so is everything else that relies on a signature.
 
-Third, it covers key exchange only. JEP 527 does not add ML-DSA certificates to TLS authentication. Server and client certificates are still RSA or ECDSA, and so is everything else that relies on a signature.
-
-So the cheap part of the migration, the part that a platform team can deliver with a patch cycle and some testing of firewalls and TLS-inspecting proxies that may drop the larger ClientHello, is now close to free. What remains is harder, and it does not move with a JDK upgrade.
+So the cheap part of the migration, the part that a platform team can deliver with a patch cycle and some testing of firewalls and TLS-inspecting proxies that may drop the larger ClientHello, is now close to free. The rest does not move with a JDK upgrade.
 
 ![Facade of the New York Stock Exchange building with its columns](images/stock-exchange.jpg)
 
@@ -99,15 +97,15 @@ The remaining work sits in four layers above the platform, each with a different
 
 ![Layered diagram of who carries the remaining post-quantum work, from bottom to top. Platform, JDK 25 after the October 2026 CPU, in green: hybrid TLS 1.3 key exchange by default, ML-KEM, ML-DSA and KDF APIs, upgrade then test middleboxes. Application teams in yellow: hard-coded algorithm names to configuration, RSA key wrapping to KEM shape, signature size in columns, headers and topics. PKI, HSMs and schemes in orange: post-quantum roots and certificate chains, HSM firmware with FIPS 140-3 PQC, code signing for apps, ATMs and POS, card schemes and ISO 8583 sizes. Long-lived data in red: re-encrypt data kept 10 to 30 years, re-sign archives with SLH-DSA as a candidate, keep old formats readable with an algorithm ID in the header. Governance in red: crypto inventory and CBOM, board-approved roadmap, annual PCI DSS 12.3.3 review, vendor and contract clauses.](diagrams/pqc-remaining-work-layers.jpg)
 
-*Figure 2: Who carries the work once the platform default is in place. Colors reflect the author's view of where the remaining effort sits, from green (mostly arrives with a JDK upgrade) to red (multi-year programme work).*
+*Figure 2: Who carries the work once the platform default is in place. Colors reflect the author's view of where the remaining effort sits, from green (mostly arrives with a JDK upgrade) to red (multi-year program work).*
 
 ### Signatures are the slow part
 
 Key exchange protects confidentiality for the length of a session. Signatures protect integrity and authenticity for as long as someone relies on them, which in finance can mean the life of a contract, an audit retention period or the validity of a root certificate. Once a CRQC can derive an RSA or ECDSA private key from its public key, it can forge signatures under that key. This is sometimes called "trust now, forge later".
 
-The replacement signatures are much larger. Measured in the companion repository on JDK 25, an ML-DSA-65 signature is 3,309 bytes and its encoded public key is 1,974 bytes. An Ed25519 signature is 64 bytes, an ECDSA P-256 signature about 72 bytes in DER encoding and an RSA-2048 signature 256 bytes. SLH-DSA-128s, the conservative hash-based option, produced 7,856-byte signatures with Bouncy Castle 1.87.
+The replacement signatures are much larger. Measured in the companion repository on JDK 25, an ML-DSA-65 signature is 3,309 bytes and its encoded public key is 1,974 bytes. For reference, an Ed25519 signature is 64 bytes, an ECDSA P-256 signature about 72 bytes in DER encoding and an RSA-2048 signature 256 bytes. SLH-DSA-SHA2-128s, the conservative hash-based option, produced 7,856-byte signatures with Bouncy Castle 1.87.
 
-Size is a design constraint. A 3 KB signature fits inside an ISO 20022 XML payment message. It does not fit into fixed-length ISO 8583 card message fields, which is why card payments depend on the schemes and HSM vendors rather than on individual banks. Certificate chains grow by several kilobytes, TLS handshakes can exceed a single packet and database columns, message broker size limits and HTTP header limits (JSON Web Tokens in headers are the usual case) can break. None of this is solved by a library upgrade.
+Size is a design constraint. A 3 KB signature fits inside an ISO 20022 XML payment message. It does not fit into fixed-length ISO 8583 card message fields, which is why card payments depend on the schemes and HSM vendors rather than on individual banks. Certificate chains grow by several kilobytes, TLS handshakes can exceed a single packet and database columns, message broker size limits and HTTP header limits (JSON Web Tokens in headers are the usual case) can break.
 
 ### PKI, HSMs and vendors move at their own pace
 
@@ -125,19 +123,19 @@ The larger task is crypto agility: algorithm names moved from code into configur
 
 Data at rest is where Mosca's arithmetic bites hardest. Customer identity records, mortgage files and archived contracts kept for 10 to 30 years are exposed if encrypted backups are stolen today. Re-encrypting them under a post-quantum or hybrid scheme, and re-signing long-term archives (SLH-DSA is a candidate because its security rests only on hash functions), is a data migration with all the usual concerns about volume, downtime and verification.
 
-Governance starts with an inventory: which algorithms, keys, certificates, libraries and vendors are in use, ideally recorded as a Cryptography Bill of Materials (CBOM) in the CycloneDX format. PCI DSS v4.0 requirement 12.3.3 has required an annual review of the cipher suites and protocols in use since 31 March 2025, which makes a cryptographic inventory a compliance task for card-handling institutions whether or not they think about quantum risk. As a rough indication of scale, the inventory class in the repository flags 12 quantum-vulnerable key-pair and KEM services in the JVM used for the examples, before any application code is scanned.
+Governance starts with an inventory: which algorithms, keys, certificates, libraries and vendors are in use, ideally recorded as a Cryptography Bill of Materials (CBOM) in the CycloneDX format. PCI DSS v4.0 requirement 12.3.3 has required an annual review of the cipher suites and protocols in use since 31 March 2025, which makes a cryptographic inventory a compliance task for card-handling institutions whether or not they think about quantum risk. For illustration, the inventory class in the repository flags 12 quantum-vulnerable key-pair and KEM services in the JVM used for the examples, before any application code is scanned.
 
 ## Regulators converge on 2030 and 2035
 
 While the platform made key exchange cheap, standards bodies and financial supervisors moved toward a common set of dates.
 
-NIST's transition guidance, [NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), was finalized on 27 October 2026. Its transition timeline deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035, and it recommends ML-KEM-768 as the default parameter set for key establishment. NSA's CNSA 2.0 suite sets a similar end date for US national security systems, with exclusive use of post-quantum algorithms by 2030 to 2033 depending on the category and everywhere by 2035. Banks are out of scope but often use it as a reference.
+NIST's transition guidance, [NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), was finalized on 27 October 2026. According to the [Cloud Security Alliance research note](https://labs.cloudsecurityalliance.org/research/csa-research-note-nist-ir8547-pqc-transition-20261030-csa-st/), it deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035, and it recommends ML-KEM-768 as the default parameter set for key establishment. NSA's CNSA 2.0 suite sets a similar end date for US national security systems, with exclusive use of post-quantum algorithms by 2030 to 2033 depending on the category and everywhere by 2035.
 
 The European Union's coordinated roadmap, published in June 2025, asks member states to start by the end of 2026, to migrate high-risk use cases, which include finance, by the end of 2030, and to migrate as much as is feasible by 2035. In January 2026 the G7 Cyber Expert Group published a [coordinated roadmap for the financial sector](https://home.treasury.gov/system/files/136/G7-CEG-Quantum-Roadmap.pdf). It is non-binding, and legal summaries describe it as working to a 2035 planning horizon. Europol's Quantum Safe Financial Forum followed with a 2026 [report on prioritizing migration](https://www.europol.europa.eu/cms/sites/default/files/documents/Post-quantum-cryptography-report.pdf) in financial services.
 
 Individual supervisors are adding nearer milestones. According to summaries by [EY](https://www.ey.com/en_ch/insights/cybersecurity/finma-guidance-on-quantum-computing-risk) and [CMS](https://cms.law/en/che/legal-updates/finma-guidance-warns-swiss-financial-institutions-should-prepare-for-post-quantum-cyber-risks), the Swiss supervisor FINMA's Guidance 05/2026 of 9 July 2026 expects institutions to have a board-approved post-quantum roadmap by mid-2027, and EY reports that only 8% of Swiss financial institutions had one. The Monetary Authority of Singapore has proposed that domestic systemically important banks and critical infrastructure owners submit migration plans by 30 June 2027. This is a proposal, not a final rule. Canada's OSFI has published [quantum readiness phases and timelines](https://www.osfi-bsif.gc.ca/en/risks/technology-cyber-risk-management/technology-risk-bulletin/quantum-readiness-phases-timelines), the Hong Kong Monetary Authority has published a [practitioner guide](https://www.hkma.gov.hk/media/eng/key-functions/banking/fintech-knowledge-hub/quantum-preparedness/PACT_Practitioner_Guide.pdf) and the UK FCA has told firms to ["act now"](https://www.fca.org.uk/news/blogs/act-now-be-resilient-quantum-future) without setting a formal deadline.
 
-The common reading treats 2035 as the outer edge. For high-risk systems such as finance the working date is 2030, and the first supervisory checkpoint, a governed roadmap, arrives in 2027.
+Read together, these documents put the outer edge at 2035, high-risk systems at 2030 in the EU, and FINMA's first checkpoint in 2027.
 
 ## Risks and counterpoints
 
@@ -161,7 +159,7 @@ ML-KEM is generally fast and ML-DSA signing is practical. SLH-DSA signing is slo
 
 ### The quantum timeline itself
 
-It is possible that a CRQC arrives much later than the falling estimates suggest, or not at all in a relevant time frame. That counterpoint weakens the urgency for short-lived data. It does not weaken it for data that must stay confidential for 25 years, and it does not change the regulatory dates, which are now fixed in documents that supervisors will audit against.
+It is possible that a CRQC arrives much later than the falling estimates suggest, or not at all in a relevant time frame. That counterpoint weakens the urgency for short-lived data. It does not weaken it for data that must stay confidential for 25 years, and it does not change the dates already set by NIST, the EU and FINMA.
 
 ### Quantum key distribution as an alternative
 
@@ -179,9 +177,9 @@ The third is that most of the remaining work is organizational. Ownership of the
 
 ## Conclusion
 
-Post-quantum cryptography moved from standards to runtime defaults in about two years. Between August 2024 and October 2026 it went from three NIST documents to the first TLS group offered by a patched JDK 25. For financial institutions that change makes key exchange on supported connections nearly free, and it makes the rest of the migration more visible: larger signatures, PKI and HSM dependencies, long-lived archives and a governance programme that supervisors now expect to see by 2027 and to complete for high-risk systems around 2030.
+Post-quantum cryptography moved from standards to runtime defaults in about two years. Between August 2024 and October 2026 it went from three NIST documents to the first TLS group offered by a patched JDK 25. For financial institutions that change makes key exchange on supported connections nearly free, and it makes the rest of the migration more visible: larger signatures, PKI and HSM dependencies, long-lived archives and a governance program that some supervisors, FINMA first, expect to see by 2027, with EU high-risk systems due around 2030.
 
-The default is a good start, and the migration is still ahead. How is your organization measuring which of its connections actually use the hybrid group today?
+How is your organization measuring which of its connections actually use the hybrid group today?
 
 ## References
 

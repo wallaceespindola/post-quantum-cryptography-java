@@ -2,7 +2,7 @@
 title: "What I learned building a hybrid post-quantum envelope in Java 25"
 platform: Hashnode
 author: Wallace Espindola
-subtitle: "A build log with plain JCA: a missing import, a KEM that doesn't throw, a TLS exception with the wrong name and an HKDF combiner that needed more input"
+subtitle: "A build log with plain JCA: a missing import, a KEM that never throws, a TLS exception with the wrong name and an HKDF combiner that needed more input"
 description: "Building an X25519 + ML-KEM-768 envelope, hybrid TLS and SLH-DSA in Java 25: the dead ends, the fixes and the JUnit tests that pin each one."
 tags: [java, cryptography, security, testing, post-quantum-cryptography]
 ---
@@ -189,7 +189,7 @@ Two details made this work. Taking `keytool` from `java.home` means the test use
 
 Note the TLS server certificate is still RSA. That's on purpose for now, and it's in the list at the end.
 
-![Monitor showing colourful source code in a dark editor](images/java-monitor.jpg)
+![Monitor showing colorful source code in a dark editor](images/java-monitor.jpg)
 
 *Photo by [Ilya Pavlov](https://unsplash.com/@ilyapavlov) on [Unsplash](https://unsplash.com/photos/OqtafYT5kTw)*
 
@@ -209,13 +209,13 @@ class DemoTest {
 }
 ```
 
-That brought line coverage to 98%. I know what it doesn't prove: it asserts nothing about the printed sizes, it only proves the whole chain runs on this JDK without an exception. The sizes themselves are pinned elsewhere (`MlKemKeyExchangeTest` checks the 1,088-byte encapsulation and 32-byte secret, `SignerTest` the 3,309-byte ML-DSA-65 and 7,856-byte SLH-DSA signatures). As a rule of thumb, a smoke test on the entry point is cheap insurance in a repo where the main class is also the documentation.
+That brought line coverage to 98%. I know what it doesn't prove: it asserts nothing about the printed sizes, it only proves the whole chain runs on this JDK without an exception. The sizes themselves are pinned elsewhere (`MlKemKeyExchangeTest` checks the 1,088-byte encapsulation and 32-byte secret, `SignerTest` the 3,309-byte ML-DSA-65 and 7,856-byte SLH-DSA signatures).
 
 ## Dead end 6: SLH-DSA isn't in the JDK
 
 Java 25 ships ML-KEM (JEP 496) and ML-DSA (JEP 497), but not SLH-DSA, the hash-based signature I wanted for long-term archives. `KeyPairGenerator.getInstance("SLH-DSA")` has no JDK provider to land on, so `ArchiveSigner` uses Bouncy Castle 1.87.
 
-The usual move is `Security.addProvider(new BouncyCastleProvider())` in a static block. I didn't do that. A global registration changes provider lookup for the whole JVM, and in this repo it would also change what `CryptoInventory.scanProviders()` reports, since that method walks every installed provider. I wanted the JDK to stay the default for ML-KEM and ML-DSA and the inventory to describe the JDK alone. So the provider is a constant and goes into each call:
+The usual move is `Security.addProvider(new BouncyCastleProvider())` in a static block. I didn't do that. A global registration changes provider lookup for the whole JVM, and in this repo it would also change what `CryptoInventory.scanProviders()` reports, since that method walks every installed provider. I didn't want provider order deciding anything for ML-KEM and ML-DSA, and I wanted the inventory to describe the JDK alone. So the provider is a constant and goes into each call:
 
 ```java
 private static final String ALGORITHM = "SLH-DSA";
