@@ -62,7 +62,7 @@ Shared diagrams (canonical sources in `docs/diagrams/`, copy the source and PNG 
 | InfoQ | Trend analysis: PQC moved from standards documents to runtime defaults, and what that shifts for finance | Post-Quantum Cryptography Moves from Standards to Runtime Defaults in Finance | none or one short call | own originals (JPEG) |
 | JavaPro | Code walkthrough: design choices, full listings, test mapping | From FIPS 203 to tested Java: quantum-safe payment crypto on JDK 25 | all classes and tests | own originals |
 | Hashnode | Build log: what broke while building the examples and how each fix is pinned by a test | What I learned building a hybrid post-quantum envelope in Java | `HybridEnvelope`, `MlKemKeyExchangeTest`, `HybridTlsTest`, `TestKeyStores` | hybrid-envelope |
-| HackerNoon | Story and contrarian take: the JVM went post-quantum quietly, and TLS was the easy part | Your JVM went post-quantum in October. Your bank's data didn't. | `HybridTls.defaultNamedGroups` output | hndl-timeline, signature-sizes |
+| HackerNoon | Story and contrarian take: the JVM went post-quantum quietly, and TLS was the easy part | Your JVM went post-quantum. Your bank's data didn't. | `HybridTls.defaultNamedGroups` output | hndl-timeline, signature-sizes |
 | Speaker Deck | Talk: Post-Quantum Cryptography in Java for Financial Institutions | same | short snippets | shared diagrams |
 
 ## Rules every article follows

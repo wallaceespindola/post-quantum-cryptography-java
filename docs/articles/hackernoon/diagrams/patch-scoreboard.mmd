@@ -1,0 +1,23 @@
+---
+config:
+  theme: base
+  themeVariables:
+    fontFamily: arial
+    fontSize: 18px
+  flowchart:
+    wrappingWidth: 360
+---
+flowchart LR
+    P["October 2026 CPU<br/>JDK 25.0.5<br/>zero code changes"]
+    P --> Y1["Covered: new TLS 1.3 sessions between patched JSSE endpoints"]
+    P -.-> N1["Not covered: traffic recorded before the patch"]
+    P -.-> N2["Not covered: data at rest (databases, backups, queues)"]
+    P -.-> N3["Not covered: RSA and ECDSA signatures and certificates"]
+    P -.-> N4["Not covered: PKI roots and HSM keys"]
+    P -.-> N5["Not covered: JDK 17 and 21 estates"]
+    classDef patch fill:#1e1b4b,stroke:#a78bfa,color:#ffffff,stroke-width:2px
+    classDef yes fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef no fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    class P patch
+    class Y1 yes
+    class N1,N2,N3,N4,N5 no
