@@ -33,7 +33,8 @@ PALETTES = {
 # out path, size, palette, text, seed
 BANNERS = {
     "readme": ("docs/images/banner.png", (1280, 400), "teal", "Quantum-safe Java", 3),
-    "devto": ("docs/articles/devto/banner.png", (1000, 420), "azure", "Quantum-safe Java", 11),
+    # Dev.to's proxy serves covers at 1000x420; upload 2x so it downscales from a crisp source.
+    "devto": ("docs/articles/devto/banner.png", (2000, 840), "azure", "Quantum-safe Java", 11),
     "dzone": ("docs/articles/dzone/banner.jpg", (1200, 628), "steel", "Govern the migration", 12),
     "medium": ("docs/articles/medium/banner.png", (1200, 627), "violet", "Already late?", 13),
     "linkedin": ("docs/articles/linkedin/banner.png", (1920, 1080), "ice", "Hybrid by design", 14),
@@ -148,7 +149,16 @@ def grain(img: Image.Image, rng_seed: int) -> Image.Image:
     return Image.fromarray(np.clip(arr + noise, 0, 255).astype(np.uint8))
 
 
-def render(size: tuple[int, int], palette: str, text: str, seed: int) -> Image.Image:
+# Feeds that show a centred crop (width/height): Medium's ~3:2 thumbnail, Dev.to's 1200x627 social card.
+CROP = {"docs/articles/medium/banner.png": 1.5, "docs/articles/devto/banner.png": 1200 / 627}
+
+
+def text_x(w: int, h: int, crop: float | None) -> float:
+    """Left edge of the words: 7% in, or 5% inside the platform's centred crop."""
+    return w * max(0.07, (1 - crop * h / w) / 2 + 0.05) if crop else w * 0.07
+
+
+def render(size: tuple[int, int], palette: str, text: str, seed: int, crop: float | None = None) -> Image.Image:
     rng = random.Random(seed)
     top, bottom, accent, companion = PALETTES[palette]
     w, h = size[0] * SS, size[1] * SS
@@ -168,7 +178,7 @@ def render(size: tuple[int, int], palette: str, text: str, seed: int) -> Image.I
         d = ImageDraw.Draw(img)
         fsize = int(min(h * 0.075, w * 0.028))
         f = font(fsize)
-        x, y = w * 0.07, h * 0.5 - fsize * 0.6
+        x, y = text_x(w, h, crop), h * 0.5 - fsize * 0.6
         d.line([(x, y - fsize * 0.55), (x + fsize * 1.4, y - fsize * 0.55)], fill=(*rgb(accent), 255),
                width=max(2, SS * 2))
         d.text((x, y), text, font=f, fill=(236, 242, 248, 255))
@@ -186,7 +196,7 @@ def main() -> None:
             continue
         out = ROOT / path
         out.parent.mkdir(parents=True, exist_ok=True)
-        img = render(size, palette, text, seed)
+        img = render(size, palette, text, seed, CROP.get(path))
         if out.suffix == ".jpg":
             img.save(out, quality=88, optimize=True, progressive=True)
         else:
