@@ -10,7 +10,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFont
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -42,6 +42,57 @@ LEAD_TITLE = RGBColor(0x99, 0xF6, 0xE4)
 W, H = Inches(13.333), Inches(7.5)
 LEFT, RIGHT_EDGE = Inches(0.85), Inches(13.333 - 0.85)
 CONTENT_W = RIGHT_EDGE - LEFT
+BOTTOM = Inches(6.85)  # footer line starts at 7.0in
+LINE = 1.2  # line height in em, as Google Slides and Keynote lay out single spacing
+
+# Text is laid out by measuring it with the real fonts: Google Slides wraps long lines and does not shrink text
+# boxes, so fixed offsets made titles and bullets overlap the next block.
+FONT_DIRS = [Path("/System/Library/Fonts/Supplemental"), Path("/usr/share/fonts/truetype/msttcorefonts"),
+             Path("C:/Windows/Fonts")]
+FONT_FILES = {"regular": ["Arial.ttf", "arial.ttf"], "bold": ["Arial Bold.ttf", "arialbd.ttf"],
+              "mono": ["Courier New.ttf", "cour.ttf"]}
+_fonts = {}
+
+
+def font(style):
+    if style not in _fonts:
+        path = next((d / n for d in FONT_DIRS for n in FONT_FILES[style] if (d / n).exists()), None)
+        _fonts[style] = ImageFont.truetype(str(path), 100) if path else None
+    return _fonts[style]
+
+
+def text_width(text, size, style="regular"):
+    """Width in points of text at size pt (fallback: 0.55 em per char, 0.6 for mono)."""
+    f = font(style)
+    if f is None:
+        return len(text) * size * (0.6 if style == "mono" else 0.55)
+    return f.getlength(text) * size / 100
+
+
+def plain(text):
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"<((?:https?://|[^\s>]+@)[^>]+)>", r"\1", text)
+    return re.sub(r"\*\*|`", "", text)
+
+
+def line_count(text, size, width, style="regular"):
+    """Lines the text wraps to in a box `width` EMU wide (greedy word wrap, 4% safety margin)."""
+    limit = width / 12700 * 0.96
+    total = 0
+    for para in plain(text).split("\n"):
+        lines, current = 1, ""
+        for word in para.split(" "):
+            trial = f"{current} {word}" if current else word
+            if current and text_width(trial, size, style) > limit:
+                lines, current = lines + 1, word
+            else:
+                current = trial
+        total += lines
+    return total
+
+
+def text_height(lines, size):
+    return Pt(lines * size * LINE)
 
 
 def parse(md: str):
@@ -113,7 +164,7 @@ def runs(paragraph, text, size, color, bold_color=None, font="Arial"):
         f = r.font
         f.size, f.name, f.color.rgb = Pt(size), font, color
         if part.startswith("**"):
-            r.text, f.bold = part[2:-2], True
+            r.text, f.bold = part[2:-2].replace("`", ""), True  # code inside bold: keep bold, drop ticks
             f.color.rgb = bold_color or color
         elif part.startswith("`"):
             r.text, f.name = part[1:-1], "Courier New"
@@ -145,34 +196,37 @@ def background(slide, color):
     fill.fore_color.rgb = color
 
 
-def lead_slide(slide, md):
+def lead_slide(slide, md):  # noqa: C901
     background(slide, LEAD_BG)
     rect(slide, Inches(9.5), 0, Inches(3.833), H, RGBColor(0x13, 0x3A, 0x55))
     rect(slide, Inches(1.2), Inches(1.55), Inches(1.1), Inches(0.1), TEAL)
     y = Inches(1.9)
+    width = Inches(10.5)
     first_p = True
     for kind, payload in blocks(md):
         if kind == "h1":
-            # Long titles drop to 40pt; advance by the wrapped line count so the subtitle never overlaps.
-            size = 54 if len(payload) <= 28 else 40
-            lines = -(-len(payload) // int(10.5 * 72 / (size * 0.55)))
-            height = Inches(lines * size * 1.2 / 72)
-            _, tf = textbox(slide, Inches(1.2), y, Inches(10.5), height)
-            tf.word_wrap = True
+            # largest size that keeps the title on at most two lines
+            size = next((s for s in (54, 48, 44, 40) if line_count(payload, s, width, "bold") <= 2), 36)
+            h = text_height(line_count(payload, size, width, "bold"), size)
+            _, tf = textbox(slide, Inches(1.2), y, width, h)
             runs(tf.paragraphs[0], payload, size, WHITE)
-            tf.paragraphs[0].runs[0].font.bold = True
-            y += height + Inches(0.25)
+            for r in tf.paragraphs[0].runs:
+                r.font.bold = True
+            y += h + Inches(0.3)
         elif kind == "h2":
-            _, tf = textbox(slide, Inches(1.2), y, Inches(10.5), Inches(0.7))
+            h = text_height(line_count(payload, 26, width), 26)
+            _, tf = textbox(slide, Inches(1.2), y, width, h)
             runs(tf.paragraphs[0], payload, 26, LEAD_SUB)
-            y += Inches(1.0)
+            y += h + Inches(0.35)
         elif kind == "p":
-            _, tf = textbox(slide, Inches(1.2), y, Inches(10.5), Inches(1.2))
+            size = 18 if first_p else 16
+            h = text_height(line_count(payload, size, width), size)
+            _, tf = textbox(slide, Inches(1.2), y, width, h)
             for k, line in enumerate(payload.split("\n")):
                 para = tf.paragraphs[0] if k == 0 else tf.add_paragraph()
                 color = LEAD_TITLE if ("github.com" in line and "|" not in line) or "@" in line else LEAD_SUB
-                runs(para, line, 18 if first_p else 16, color, bold_color=WHITE)
-            y += Inches(0.32 * payload.count("\n") + 0.5)
+                runs(para, line, size, color, bold_color=WHITE)
+            y += h + Inches(0.3)
             first_p = False
 
 
@@ -194,14 +248,32 @@ def chrome(slide, number):
 def content_slide(slide, md, cls, number):
     chrome(slide, number)
     y = Inches(0.55)
+    # Marp split layout: ![bg right:42% contain](img) puts the image in the right part, text narrows to the left
+    split = re.search(r"!\[bg right:(\d+)%[^\]]*\]\((.+?)\)", md)
+    cw = CONTENT_W
+    if split:
+        share = int(split.group(1)) / 100
+        box_x, box_w = int(W * (1 - share)), int(W * share)
+        cw = box_x - LEFT - Inches(0.4)
+        path = HERE / split.group(2)
+        iw, ih = Image.open(path).size
+        pad = Inches(0.3)
+        scale = min((box_w - 2 * pad) / iw, (H - 2 * pad) / ih)
+        w, h = int(iw * scale), int(ih * scale)
+        rect(slide, box_x, 0, box_w, H, WHITE)
+        slide.shapes.add_picture(str(path), box_x + (box_w - w) // 2, (H - h) // 2, w, h)
+        md = md.replace(split.group(0), "")
     prev = None
     for kind, payload in blocks(md):
         if kind == "h1":
             rect(slide, LEFT, y, Inches(0.75), Inches(0.07), TEAL)
-            _, tf = textbox(slide, LEFT, y + Inches(0.2), CONTENT_W, Inches(0.8))
-            runs(tf.paragraphs[0], payload, 32, INK)
-            tf.paragraphs[0].runs[0].font.bold = True
-            y += Inches(1.25)
+            size = 32 if line_count(payload, 32, cw, "bold") == 1 else 28
+            h = text_height(line_count(payload, size, cw, "bold"), size)
+            _, tf = textbox(slide, LEFT, y + Inches(0.2), cw, h)
+            runs(tf.paragraphs[0], payload, size, INK)
+            for r in tf.paragraphs[0].runs:
+                r.font.bold = True
+            y += Inches(0.2) + h + Inches(0.45)
         elif kind in ("ul", "ol"):
             size = 18 if kind == "ol" else (20 if len(payload) <= 5 else 18)
             step = Inches(0.47 if size == 20 else 0.44)
@@ -217,35 +289,41 @@ def content_slide(slide, md, cls, number):
                     rect(slide, LEFT + Inches(0.03), y + Inches(0.12), Inches(0.13), Inches(0.13), TEAL,
                          MSO_SHAPE.ROUNDED_RECTANGLE)
                 indent = Inches(0.5 if kind == "ol" else 0.38)
-                _, tf = textbox(slide, LEFT + indent, y, CONTENT_W - indent, step)
+                lines = line_count(item, size, cw - indent)
+                _, tf = textbox(slide, LEFT + indent, y, cw - indent, text_height(lines, size))
                 runs(tf.paragraphs[0], item, size, TEXT, bold_color=TEAL_DARK)
-                lines = max(1, round(len(re.sub(r"[*`]", "", item)) / (95 if size == 18 else 85) + 0.45))
-                y += step + Inches(0.3) * (lines - 1)
+                y += step + text_height(lines - 1, size)
             y += Inches(0.1)
         elif kind == "p" and prev in ("ul", "ol", "table"):
-            h = Inches(0.62 + 0.3 * (len(payload) // 100))
-            rect(slide, LEFT, y + Inches(0.1), CONTENT_W, h, TEAL_SOFT)
+            h = max(Inches(0.62), text_height(line_count(payload, 19, cw - Inches(0.5)), 19) + Inches(0.3))
+            rect(slide, LEFT, y + Inches(0.1), cw, h, TEAL_SOFT)
             rect(slide, LEFT, y + Inches(0.1), Inches(0.08), h, TEAL)
-            _, tf = textbox(slide, LEFT + Inches(0.3), y + Inches(0.1), CONTENT_W - Inches(0.5), h)
+            _, tf = textbox(slide, LEFT + Inches(0.3), y + Inches(0.1), cw - Inches(0.5), h)
             tf.vertical_anchor = MSO_ANCHOR.MIDDLE
             runs(tf.paragraphs[0], payload, 19, INK, bold_color=TEAL_DARK)
             y += h + Inches(0.3)
         elif kind == "p":
             centered = cls == "diagram"
-            _, tf = textbox(slide, LEFT, y, CONTENT_W, Inches(0.5))
+            caption = prev == "code"
+            size = 13 if caption else 20
+            text = payload.replace("\n", " ")
+            h = text_height(line_count(text, size, cw), size)
+            _, tf = textbox(slide, LEFT, y, cw, h)
             para = tf.paragraphs[0]
             if centered:
                 para.alignment = PP_ALIGN.CENTER
-            caption = prev == "code"
-            runs(para, payload.replace("\n", " "), 13 if caption else 20, MUTED if caption else INK,
-                 bold_color=TEAL_DARK)
-            y += Inches(0.5)
+            runs(para, text, size, MUTED if caption else INK, bold_color=TEAL_DARK)
+            y += h + Inches(0.17)
         elif kind == "code":
             n = payload.count("\n") + 1
             size = 11 if n > 18 else (12 if n > 16 else 14)
+            # shrink until the widest line fits the card (long records, run output)
+            widest = max(payload.split("\n"), key=len)
+            while size > 9 and text_width(widest, size, "mono") > (cw - Inches(0.7)) / 12700:
+                size -= 1
             h = Inches(0.23 * n * size / 12 + 0.45)
-            rect(slide, LEFT, y, CONTENT_W, h, CODE_BG, MSO_SHAPE.ROUNDED_RECTANGLE).adjustments[0] = 0.04
-            _, tf = textbox(slide, LEFT + Inches(0.35), y + Inches(0.2), CONTENT_W - Inches(0.7), h - Inches(0.4))
+            rect(slide, LEFT, y, cw, h, CODE_BG, MSO_SHAPE.ROUNDED_RECTANGLE).adjustments[0] = 0.04
+            _, tf = textbox(slide, LEFT + Inches(0.35), y + Inches(0.2), cw - Inches(0.7), h - Inches(0.4))
             for k, line in enumerate(payload.split("\n")):
                 para = tf.paragraphs[0] if k == 0 else tf.add_paragraph()
                 r = para.add_run()
@@ -254,13 +332,19 @@ def content_slide(slide, md, cls, number):
             y += h + Inches(0.12)
         elif kind == "table":
             rows, cols = len(payload), len(payload[0])
-            row_h = Inches(0.4)
-            shape = slide.shapes.add_table(rows, cols, LEFT, y, CONTENT_W, Emu(row_h * rows))
+            # column widths proportional to the widest cell, rows as tall as their longest wrapped cell
+            widest = [max(text_width(plain(row[c]), 15, "bold") for row in payload) + 30 for c in range(cols)]
+            widths = [int(cw * w / sum(widest)) for w in widest]
+            widths[-1] = cw - sum(widths[:-1])
+            heights = [max(Inches(0.4), text_height(max(
+                line_count(v, 15, widths[c] - Inches(0.36), "bold" if r == 0 or c == 0 else "regular")
+                for c, v in enumerate(row)), 15) + Inches(0.12)) for r, row in enumerate(payload)]
+            shape = slide.shapes.add_table(rows, cols, LEFT, y, cw, Emu(sum(heights)))
             table = shape.table
-            table.columns[0].width = Inches(4.0)
-            table.columns[1].width = CONTENT_W - Inches(4.0)
+            for c, w in enumerate(widths):
+                table.columns[c].width = w
             for r, row in enumerate(payload):
-                table.rows[r].height = row_h
+                table.rows[r].height = heights[r]
                 for c, value in enumerate(row):
                     cell = table.cell(r, c)
                     cell.fill.solid()
@@ -274,11 +358,11 @@ def content_slide(slide, md, cls, number):
                     if r == 0 or c == 0:
                         for run in para.runs:
                             run.font.bold = True
-            y += Emu(row_h * rows) + Inches(0.1)
+            y += sum(heights) + Inches(0.1)
         elif kind == "img":
             path = HERE / payload
             iw, ih = Image.open(path).size
-            max_w, max_h = CONTENT_W, Inches(7.5 - 0.95) - y - Inches(0.9 if cls == "diagram" else 0.6)
+            max_w, max_h = cw, Inches(7.5 - 0.95) - y - Inches(0.9 if cls == "diagram" else 0.6)
             scale = min(max_w / iw, max_h / ih)
             w, h = int(iw * scale), int(ih * scale)
             x = int((W - w) / 2)
@@ -289,6 +373,8 @@ def content_slide(slide, md, cls, number):
             slide.shapes.add_picture(str(path), x, y, w, h)
             y += h + Inches(0.3)
         prev = kind
+    if y > BOTTOM + Inches(0.3):
+        print(f"WARN slide {number}: content ends at {y / 914400:.2f}in, below the footer; split the slide")
 
 
 def fix_notes_master(path: Path) -> None:
