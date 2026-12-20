@@ -215,9 +215,9 @@ The big one this year is NIST IR 8547, the transition report, published in final
 
 - **G7 Cyber Expert Group** (Jan 2026): coordinated roadmap for finance, 2035 horizon
 - **EU roadmap**: start by end of 2026, high-risk use cases by 2030
-- **FINMA** (Switzerland): board-approved PQC roadmap expected by mid-2027
+- **FINMA** (Switzerland): board-approved PQC roadmap recommended by mid-2027
 - **MAS** (Singapore, proposal): migration plans by June 2027
-- **PCI DSS 4.0** req. 12.3.3: annual review of the crypto you use
+- **PCI DSS 4.0.1** req. 12.3.3: annual review of the crypto you use
 
 Different documents, the same message: inventory now, plan by 2027, finish by 2035.
 
@@ -230,7 +230,7 @@ But the direction is the same everywhere. Know your cryptography, have a plan ap
 
 <!-- _class: diagram -->
 
-# A bank programme against those dates
+# A bank program against those dates
 
 ![h:430](diagrams/migration-roadmap.png)
 
@@ -255,7 +255,7 @@ Plain JCA covers almost everything. No new library for ML-KEM or ML-DSA.
 
 <!--
 If you're on JDK 25 you have ML-KEM, ML-DSA and HKDF in the standard library. Hybrid TLS arrived in JDK 27 and was brought to JDK 25 with the October 2026 critical patch update; I checked it on Corretto 25.0.5.
-For JDK 17 and 21 estates, Oracle's roadmap points to 2027, so Bouncy Castle is the bridge until then.
+JDK 17.0.21 and 21.0.13 got ML-KEM and ML-DSA in the same October update, but hybrid TLS there is on Oracle's roadmap for the first half of 2027. If you want it now, move to 25.
 -->
 
 ---
@@ -365,7 +365,7 @@ List.of(ctx.getDefaultSSLParameters().getNamedGroups());
 java -Djdk.tls.namedGroups=X25519MLKEM768,x25519 -jar settlement-service.jar
 ```
 
-Patch the JDK, and every JSSE connection offers the hybrid group first.
+Patch the JDK, and JSSE offers the hybrid group first, unless `jdk.tls.namedGroups` overrides it.
 
 <!--
 This is the cheapest post-quantum win a bank can take this quarter. Upgrade JDK 25 to the October 2026 patch or later, and the first group your Java clients and servers offer is X25519MLKEM768.
@@ -381,7 +381,7 @@ It only helps when the peer supports it too, and native TLS stacks like Netty wi
 - An x25519-only client: handshake fails with an `SSLException`
 - Keystores built at test time with the JDK's `keytool`, no key material in git
 
-`make test`: 15 tests, 98% line coverage, 80% gate in CI.
+`make test`: 19 tests, 99% line coverage, 80% gate in CI.
 
 <!--
 I didn't want to just print a list and trust it. HybridTlsTest starts a real server that accepts only the hybrid group. A hybrid client connects; a classical-only client is rejected.
@@ -431,7 +431,7 @@ Blue is what the JDK patch largely covers already.
 - **Sizes**: certificate chains, columns, message limits, larger ClientHello
 - **Middleboxes**: old firewalls and TLS-inspecting proxies can drop big handshakes
 - **HSMs lag software**: check FIPS 140-3 validated ML-KEM and ML-DSA support
-- **JDK 17 and 21 estates**: Bouncy Castle until the backports land
+- **JDK 17 and 21 estates**: ML-KEM and ML-DSA since October 2026, no hybrid TLS yet: move to 25
 - **Home-made combiners**: fine for learning, not for production
 
 None of these is a reason to wait. All of them are reasons to start early.
@@ -453,7 +453,7 @@ These are the things that will cost time. Sizes and middleboxes show up in testi
 7. Govern it: board roadmap, regulator reporting, annual review
 
 <!--
-If you remember one slide, take this one. Steps one and three you can start next week. Steps four to six are the multi-year programme. Step seven is what your regulator will ask about.
+If you remember one slide, take this one. Steps one and three you can start next week. Steps four to six are the multi-year program. Step seven is what your regulator will ask about.
 -->
 
 ---
@@ -465,7 +465,7 @@ If you remember one slide, take this one. Steps one and three you can start next
 - The hard part is long-lived data, signatures, PKI and HSMs
 - Start with an inventory; the regulator timeline gives you until 2035, Mosca gives you less
 
-Where is your organisation on this today: inventory, pilot, or not started?
+Where is your organization on this today: inventory, pilot, or not started?
 
 <!--
 That's the summary. I'd love to hear where your team is. Find me after the talk or on LinkedIn.

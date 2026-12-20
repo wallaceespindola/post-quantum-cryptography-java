@@ -161,7 +161,7 @@ The proposal uses five roles. The RACI matrix (Responsible, Accountable, Consult
 
 Look at the crypto owner column. It's the only role responsible for the inventory entry and the data classification of a specific system. That's on purpose: the people who know that a column holds mortgage documents, or that a queue carries payment instructions, are the system owners, not the security team. The governance board is accountable for the policy and the exceptions, which keeps one place where "yes, this system can keep RSA until 2029" gets decided and recorded.
 
-The board sits at the top for a reason that has little to do with engineering. Swiss supervisors, according to [EY's summary of FINMA Guidance 05/2026](https://www.ey.com/en_ch/insights/cybersecurity/finma-guidance-on-quantum-computing-risk), expect a board-approved post-quantum roadmap by mid-2027. The same EY summary reports that only 8% of Swiss financial institutions had one. Whatever your jurisdiction, a roadmap that the board has never seen is unlikely to survive a budget cycle.
+The board sits at the top for a reason that has little to do with engineering. Swiss supervisors, according to [EY's summary of FINMA Guidance 05/2026](https://www.ey.com/en_ch/insights/cybersecurity/finma-guidance-on-quantum-computing-risk), recommend a board-approved post-quantum roadmap by mid-2027. FINMA's own survey of 60 institutions, cited in the same summary, found that only 8% had one. Whatever your jurisdiction, a roadmap that the board has never seen is unlikely to survive a budget cycle.
 
 ![Modern data center aisle with rows of white server cabinets](images/data-center.jpg)
 
@@ -231,15 +231,15 @@ Dates differ by jurisdiction and some are still proposals, so the roadmap has to
 The milestones, with their status:
 
 - **NIST IR 8547:** the final version, published in October 2026, deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035, as summarized in the [CSA research note](https://labs.cloudsecurityalliance.org/research/csa-research-note-nist-ir8547-pqc-transition-20261030-csa-st/). Read the [primary text](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) before you put those dates into a policy.
-- **EU coordinated roadmap (June 2025):** member states start by the end of 2026, high-risk use cases (finance included) are done by the end of 2030, and as much as feasible by 2035.
+- **EU coordinated roadmap (June 2025):** in the [published roadmap](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography), member states start by the end of 2026, high-risk use cases (finance included) are done by the end of 2030, and as much as feasible by 2035.
 - **G7 Cyber Expert Group:** a [coordinated, non-binding roadmap](https://home.treasury.gov/system/files/136/G7-CEG-Quantum-Roadmap.pdf) for the financial sector in January 2026. Legal summaries describe 2035 as its planning horizon.
-- **FINMA (Switzerland):** Guidance 05/2026 of 9 July 2026, which, according to EY and [CMS](https://cms.law/en/che/legal-updates/finma-guidance-warns-swiss-financial-institutions-should-prepare-for-post-quantum-cyber-risks), expects a board-approved roadmap by mid-2027.
-- **MAS (Singapore):** a proposal, reported in secondary sources, that domestic systemically important banks and critical infrastructure owners submit migration plans by 30 June 2027. It's a proposal, not a rule.
+- **FINMA (Switzerland):** Guidance 05/2026 of 9 July 2026, which, according to EY and [CMS](https://cms.law/en/che/legal-updates/finma-guidance-warns-swiss-financial-institutions-should-prepare-for-post-quantum-cyber-risks), recommends a board-approved roadmap by mid-2027.
+- **MAS (Singapore):** a proposal, [summarized by Allen & Gledhill](https://www.allenandgledhill.com/sg/publication/articles/34901/mas-consults-on-circular-on-quantum-safe-migration-and-timelines-for-financial-sector), that domestic systemically important banks and critical infrastructure owners submit migration plans by 30 June 2027. It's a proposal, not a rule.
 - **HKMA (Hong Kong):** a [practitioner guide (PACT)](https://www.hkma.gov.hk/media/eng/key-functions/banking/fintech-knowledge-hub/quantum-preparedness/PACT_Practitioner_Guide.pdf) and, according to secondary reports, a quantum preparedness index for the banking sector published in July 2026.
-- **PCI DSS v4.0 requirement 12.3.3:** an annual review of the cipher suites and protocols in use, mandatory since 31 March 2025. If you process cards, you already owe an auditor part of the inventory.
+- **PCI DSS v4.0.1 requirement 12.3.3:** an annual review of the cipher suites and protocols in use, mandatory since 31 March 2025. If you process cards, you already owe an auditor part of the inventory.
 - **UK FCA:** a blog post, ["Act now to be resilient in a quantum future"](https://www.fca.org.uk/news/blogs/act-now-be-resilient-quantum-future), with no formal deadline.
 
-A common reading is "banks have until 2035". I'd push back on that. 2035 is a planning horizon. NIST deprecates after 2030, the Swiss expectation is a roadmap by mid-2027, and harvest now, decrypt later makes long-lived data urgent today. A programme that plans for 2035 and starts in 2033 won't make it.
+A common reading is "banks have until 2035". I'd push back on that. 2035 is a planning horizon. NIST deprecates after 2030, the Swiss recommendation is a roadmap by mid-2027, and harvest now, decrypt later makes long-lived data urgent today. A program that plans for 2035 and starts in 2033 won't make it.
 
 ## What to measure
 
@@ -266,7 +266,7 @@ This model has costs, and some of them are big enough to change the plan.
 - **Hybrid-only breaks things:** as the handshake test shows, a hybrid-only endpoint rejects peers that don't support ML-KEM. Keep it to links where both ends are known and tested.
 - **Size growth:** an ML-DSA-65 signature is 3,309 bytes against 256 bytes for RSA-2048, and an ML-DSA-65 public key encoded as X.509 is 1,974 bytes. That fits ISO 20022 XML, but database columns, Kafka message limits, HTTP header limits and fixed-length ISO 8583 card fields can break. Test sizes before you change a signing policy.
 - **HSMs lag software:** many bank use cases don't accept keys generated in software JCA. The PKI phase waits on HSM firmware with FIPS 140-3 validated ML-KEM and ML-DSA. Put PQC clauses in vendor contracts early, because that clock isn't yours.
-- **Older JDKs:** estates on JDK 17 or 21 need Bouncy Castle or a backport. Oracle's [roadmap for PQC in LTS releases](https://inside.java/2026/08/07/post-quantum-cryptography-in-long-term-support-jdk-releases/) points to 2027 for those versions.
+- **Older JDKs:** JDK 17.0.21 and 21.0.13 got ML-KEM and ML-DSA with the October 2026 CPU, but not hybrid TLS. Oracle's [roadmap for PQC in LTS releases](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) puts that in the first half of 2027, so services that need the TLS default now should move to JDK 25.
 - **Unfinished standards:** FN-DSA (FIPS 206) is still a draft, so it shouldn't appear in a production algorithm policy yet.
 
 There's also a case where the heavy process doesn't pay off: short-lived authentication between internal services. Tokens that live for minutes have little value to a harvest-now attacker, and the JOSE post-quantum algorithm identifiers are, as far as I can tell, still drafts. Inventory them, but don't build gates around them before the long-lived data is covered.

@@ -42,10 +42,10 @@ Alphabetical. Source of truth for facts: [context.md](context.md).
 | EMV | Europay, Mastercard, Visa | Chip-card standard with its own long-lived PKI |
 | EO | Executive Order | US EO 14412 on federal PQC deadlines (to verify against the primary source) |
 | EU | European Union | Coordinated PQC roadmap: start by 2026, high-risk use cases by 2030 |
-| EY | Ernst & Young | Consultancy; source of the FINMA summary and the 8% roadmap figure |
+| EY | Ernst & Young | Consultancy; source of the FINMA guidance summary |
 | FCA | Financial Conduct Authority | UK regulator; urged firms to act on quantum risk |
 | FI | Financial institution | Banks, insurers and payment processors, the series' audience |
-| FINMA | Swiss Financial Market Supervisory Authority | Expects a board-approved PQC roadmap by mid-2027 |
+| FINMA | Swiss Financial Market Supervisory Authority | Recommends a board-approved PQC roadmap by mid-2027; 8% of 60 surveyed institutions had one |
 | FIPS | Federal Information Processing Standard | FIPS 203, 204 and 205 are the final PQC standards |
 | FN | (as in FN-DSA) FFT over NTRU lattices | FN-DSA (Falcon), FIPS 206, still a draft |
 | GCM | Galois/Counter Mode | AES-GCM in `HybridEnvelope` |
@@ -82,6 +82,7 @@ Alphabetical. Source of truth for facts: [context.md](context.md).
 | KYC | Know your customer | Identity records kept for years, a prime harvest target |
 | LAMPS | Limited Additional Mechanisms for PKIX and SMIME (IETF working group) | Defines PQ and composite certificate formats |
 | LTS | Long-term support | Java 25 is the current LTS |
+| MAC | Message Authentication Code | Keyed integrity check, for example HMAC; not broken by quantum computers |
 | MAS | Monetary Authority of Singapore | Proposed migration plans by June 2027 |
 | MIT | Massachusetts Institute of Technology (license) | The repo's license |
 | ML | Module-lattice (as in ML-KEM, ML-DSA) | FIPS 203 ML-KEM and FIPS 204 ML-DSA |

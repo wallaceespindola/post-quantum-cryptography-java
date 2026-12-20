@@ -1,6 +1,6 @@
 ![Dark amber banner with a glowing padlock inside orbiting ellipses over a lattice of points, with the words Tested PQC in Java](banner.png)
 
-# From FIPS 203 to tested Java: quantum-safe payment crypto on JDK 25
+# FIPS 203 to tested Java: quantum-safe payments on JDK 25
 
 **By Wallace Espindola, Solution Architect**<br>
 <wallace.espindola@gmail.com> | [LinkedIn](https://www.linkedin.com/in/wallaceespindola/) | [GitHub](https://github.com/wallaceespindola/)
@@ -359,7 +359,7 @@ public final class CryptoInventory {
 
 ## Test mapping
 
-`make test` runs 15 JUnit 5 tests with 98% line coverage against a JaCoCo gate at 80%:
+`make test` runs 19 JUnit 5 tests with 99% line coverage against a JaCoCo gate at 80%:
 
 | Property | Test |
 |----------|------|
@@ -457,11 +457,11 @@ JaCoCo 0.8.16 fails `mvn verify` below 80% line coverage.
 - **The combiner:** no public-key binding and no algorithm identifier in the format, which a real format needs to survive the next migration.
 - **The inventory:** name-based, no key sizes, one JVM. Code, endpoints and certificates need other tools feeding a CycloneDX CBOM.
 - **TLS:** only key exchange is post-quantum, and large hybrid ClientHello messages can trip old middleboxes. Test them before pinning.
-- **Older JDKs and speed:** JDK 17 or 21 need Bouncy Castle for now, and nothing here is benchmarked; use JMH before quoting numbers.
+- **Older JDKs and speed:** JDK 17.0.21 and 21.0.13 have ML-KEM and ML-DSA, but no KDF API or hybrid TLS. Nothing here is benchmarked; use JMH before quoting numbers.
 
 ## Conclusion
 
-On JDK 25, post-quantum cryptography for payments is mostly plain JCA. What deserves review is around the calls: the KEM shape, the HKDF info, the AAD, the provider scope and where to pin a TLS group. Most have a test that fails if someone changes them; the HKDF info and provider scope still rely on review.
+On JDK 25, post-quantum cryptography for payments is mostly plain JCA. What deserves review is around the calls: the KEM shape, the HKDF info, the AAD, the provider scope and where to pin a TLS group. Most have a test that fails if someone changes them; the provider scope still relies on review.
 
 Which would your team's review catch first: a missing AAD, a globally registered provider or a pinned TLS group on a public endpoint?
 

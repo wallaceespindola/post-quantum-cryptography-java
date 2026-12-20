@@ -1,5 +1,5 @@
 ---
-title: "Post-quantum Java 25: ML-KEM, ML-DSA and hybrid TLS in plain JCA"
+title: "Post-quantum Java 25: ML-KEM, ML-DSA and hybrid TLS in JCA"
 published: false
 description: "The JCA calls behind ML-KEM, ML-DSA, a hybrid X25519 + ML-KEM envelope and hybrid TLS 1.3 on Java 25, with JUnit tests and measured key and signature sizes."
 tags: java, security, cryptography, tutorial
@@ -22,11 +22,11 @@ You need Java 25 and Maven. I ran everything on Corretto 25.0.5 (the October 202
 ```bash
 git clone https://github.com/wallaceespindola/post-quantum-cryptography-java.git
 cd post-quantum-cryptography-java
-make test   # 15 JUnit tests, JaCoCo coverage gate at 80%
+make test   # 19 JUnit tests, JaCoCo coverage gate at 80%
 make run    # prints every key and signature size
 ```
 
-On my machine `make test` reports 98% line coverage, and `make run` prints this (after a first line with the JDK version):
+On my machine `make test` reports 99% line coverage, and `make run` prints this (after a first line with the JDK version):
 
 ```text
 ML-KEM-768   public key 1206 B, encapsulation 1088 B, shared secret 32 B, match=true
@@ -50,7 +50,7 @@ What you get without adding a dependency:
 - **KDF API with HKDF** ([JEP 510](https://openjdk.org/jeps/510), final in JDK 25): `KDF.getInstance("HKDF-SHA256")`.
 - **Hybrid TLS 1.3 key exchange** ([JEP 527](https://openjdk.org/jeps/527), JDK 27, backported to JDK 25 with the October 2026 CPU): `X25519MLKEM768` is first in the default named groups.
 
-Two things are missing. SLH-DSA (the hash-based signature standard, FIPS 205) isn't in the JDK, so the repo's `ArchiveSigner` uses Bouncy Castle for it. And JEP 527 covers key exchange only, so ML-DSA certificates for TLS authentication aren't part of it. If you're still on JDK 17 or 21, Bouncy Castle is the route until Oracle's backports land.
+Two things are missing. SLH-DSA (the hash-based signature standard, FIPS 205) isn't in the JDK, so the repo's `ArchiveSigner` uses Bouncy Castle for it. And JEP 527 covers key exchange only, so ML-DSA certificates for TLS authentication aren't part of it. If you're still on JDK 17 or 21, the October 2026 CPU (17.0.21 and 21.0.13) added ML-KEM and ML-DSA there too, but not the KDF API or hybrid TLS, which [Oracle's roadmap](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) puts in the first half of 2027. The code here needs Java 25.
 
 ## ML-KEM: you get a shared secret, not a ciphertext
 

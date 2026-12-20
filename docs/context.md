@@ -1,7 +1,7 @@
 # Context File: Post-Quantum Cryptography in Java for Financial Institutions
 
 > Article PRD and research base. Source material for future articles, talks and repo examples.
-> Status as of **2026-12-05**. Re-validate everything marked ⚠️ before publishing.
+> Status as of **2026-12-14**. Re-validate everything marked ⚠️ before publishing.
 
 - **Author:** Wallace Espindola, Solution Architect
 - **Repo:** <https://github.com/wallaceespindola/post-quantum-cryptography-java>
@@ -83,7 +83,7 @@ Example: a 25-year mortgage file, 7-year migration, CRQC in 2035 (9 years from n
 
 ---
 
-## 4. Validated landscape (state on 2026-12-05)
+## 4. Validated landscape (state on 2026-12-14)
 
 ### 4.1 Standards
 
@@ -94,7 +94,7 @@ Example: a 25-year mortgage file, 7-year migration, CRQC in 2035 (9 years from n
 | **FIPS 205 SLH-DSA** (SPHINCS+), hash-based signatures | Final, August 2024                                                                                                                                                                                               | ✅                                                |
 | **FIPS 206 FN-DSA** (Falcon), compact signatures       | Still draft; finalisation expected late 2026 or early 2027. CAs say no production use until final                                                                                                                | ⚠️                                                |
 | **HQC**                                                | Selected March 2025 as backup KEM (different math from ML-KEM); draft standard pending                                                                                                                           | ✅                                                |
-| **NIST IR 8547** (transition)                          | **Final, 27 October 2026.** Quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035. Final removed the draft's extra runway for P-256 / RSA-3072. Recommends ML-KEM-768 as default | ⚠️ verify sections 3.2.1 and 4.1.2 of primary PDF |
+| **NIST IR 8547** (transition)                          | **Final, 27 October 2026.** Quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035. Final removed the draft's extra runway for P-256 / RSA-3072. Recommends ML-KEM-768 as default | ✅ read in primary PDF |
 | **IETF hybrid TLS groups** (`X25519MLKEM768`, etc.)    | Widely deployed (browsers, CDNs, JDK). RFC status of the drafts not confirmed                                                                                                                                    | ⚠️                                                |
 | **NSA CNSA 2.0**                                       | National security systems: prefer PQC from 2025, exclusive by 2030 to 2033 by category, all by 2035                                                                                                              | ✅ (US NSS only, but banks copy it)               |
 
@@ -121,12 +121,12 @@ Note: estimates use different hardware assumptions and are not directly comparab
 | **EU coordinated roadmap** (June 2025)                     | Member states start by end 2026, high-risk use cases (incl. finance) by end 2030, as much as feasible by 2035                                     | ✅                                |
 | **DORA** (EU, applies since Jan 2025)                      | ICT risk RTS requires crypto policy and key management that track cryptanalysis developments                                                      | ⚠️ cite exact RTS article         |
 | **Europol Quantum Safe Financial Forum**                   | Feb 2025 call to action for banks; 2026 report on prioritising migration in financial services                                                    | ✅                                |
-| **FINMA** (Switzerland) Guidance 05/2026, 9 July 2026      | Expects board-approved PQC roadmap by mid-2027. Only 8% of Swiss FIs had one (EY)                                                                 | ⚠️                                |
+| **FINMA** (Switzerland) Guidance 05/2026, 9 July 2026      | Recommends board-approved PQC roadmap by mid-2027. FINMA survey of 60 institutions: 8% had one (via EY, CMS)                                                                 | ⚠️                                |
 | **HKMA** (Hong Kong)                                       | Quantum Preparedness Index, July 2026: banking sector at 2.3; PACT practitioner guide                                                             | ⚠️                                |
 | **MAS** (Singapore)                                        | Proposal: D-SIBs and critical infrastructure owners submit migration plans by 30 June 2027                                                        | ⚠️ proposal only                  |
 | **OSFI** (Canada)                                          | Published quantum readiness phases and timelines                                                                                                  | ⚠️                                |
 | **UK FCA**                                                 | Blog "Act now to be resilient in a quantum future"; no formal deadline                                                                            | ✅                                |
-| **PCI DSS v4.0** req. 12.3.3                               | Annual review of cryptographic cipher suites and protocols in use, mandatory since 31 March 2025. A crypto inventory is the first PQC step anyway | ✅                                |
+| **PCI DSS v4.0.1** req. 12.3.3                               | Annual review of cryptographic cipher suites and protocols in use, mandatory since 31 March 2025. A crypto inventory is the first PQC step anyway | ✅                                |
 | **BIS Project Leap**                                       | Phase 1 (2023, with Banque de France and Deutsche Bundesbank) showed quantum-safe channels between central banks are feasible                     | ✅                                |
 
 ### 4.4 Java platform support matrix
@@ -138,8 +138,9 @@ Note: estimates use different hardware assumptions and are not directly comparab
 | ML-DSA (JEP 497)                                                                                   | 24+, so in 25 LTS                                                                                                                                                                                                  | ✅ ran                         |
 | KDF API, HKDF (JEP 510)                                                                            | Final in 25                                                                                                                                                                                                        | ✅ ran                         |
 | Hybrid TLS 1.3 key exchange (JEP 527): `X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024` | 27 (Sept 2026); **backported to JDK 25 with the October 2026 CPU**. `X25519MLKEM768` is first in default named groups                                                                                              | ✅ ran on 25.0.5               |
-| PQC for JDK 21 and 17                                                                              | Oracle roadmap: H1 2027                                                                                                                                                                                            | ⚠️                             |
-| PQC for JDK 11 and 8                                                                               | Oracle roadmap: H2 2027                                                                                                                                                                                            | ⚠️                             |
+| ML-KEM, ML-DSA in JDK 21 and 17 | **Shipped October 2026** (21.0.13, 17.0.21; ran on Corretto). Not the KDF API | ✅ ran |
+| Hybrid TLS in JDK 21 and 17 | Oracle roadmap: H1 2027. Absent from the 21.0.13 default groups and both release notes | ✅ roadmap |
+| ML-KEM, ML-DSA and hybrid TLS in JDK 11 and 8 | Oracle roadmap: H2 2027 | ✅ roadmap |
 | SLH-DSA                                                                                            | Not in JDK; use Bouncy Castle                                                                                                                                                                                      | ✅ (absent from provider list) |
 | ML-DSA certificates in JSSE TLS authentication                                                     | Not covered by JEP 527 (key exchange only)                                                                                                                                                                         | ✅                             |
 | **Bouncy Castle** 1.79+                                                                            | ML-KEM, ML-DSA, SLH-DSA since 1.79 (Nov 2024). 1.84 (May 2026): ML-KEM via KEM API on Java 17. 1.85: more PQC signatures, KEM-based CMS. **1.87 (11 Nov 2026)**: security release, 12 CVEs fixed. LTS line 2.73.13 | ⚠️ check release notes         |
@@ -154,7 +155,7 @@ can take this quarter.
 
 The repo code lives in [`src/main/java/com/wallaceespindola/pqc/`](../src/main/java/com/wallaceespindola/pqc/)
 (`MlKemKeyExchange`, `HybridEnvelope`, `PaymentSigner`, `ArchiveSigner`, `HybridTls`, `CryptoInventory`, `Demo`)
-with JUnit tests in `src/test/java`. Verified with `make test` (15 tests, 98% line coverage) on Corretto 25.0.5.
+with JUnit tests in `src/test/java`. Verified with `make test` (19 tests, 99% line coverage) on Corretto 25.0.5.
 The snippets below are the first research versions; articles quote the repo classes. Terms: see [glossary.md](glossary.md).
 
 Measured output:
@@ -292,7 +293,7 @@ and certificate chains. Output feeds a CBOM (CycloneDX Cryptography Bill of Mate
 
 ### 5.6 Examples still to build in the repo
 
-- Bouncy Castle variant for JDK 17/21 (ML-KEM, ML-DSA, SLH-DSA) until Oracle backports land
+- Variant for JDK 17.0.21/21.0.13 (ML-KEM and ML-DSA are in the JDK there; KDF API and hybrid TLS are not)
 - SLH-DSA for long-term archival signatures (contracts, audit logs)
 - Hybrid X.509 / composite certificates with Bouncy Castle (LAMPS composite signatures draft ⚠️)
 - Crypto-agile `CryptoPolicy` service: algorithm chosen by config, not hard-coded (Spring Boot)
@@ -347,7 +348,8 @@ Prioritisation rule for articles: **long-lived confidentiality first** (HNDL is 
 - **Hybrid combiner design matters.** Do not invent one for production.
 - **HSMs lag software.** Keys generated in software JCA are not acceptable for many bank use cases.
 - **FN-DSA is not final.** Do not recommend it for production yet.
-- **JDK 17/21 estates** need Bouncy Castle or wait for 2027 backports ⚠️.
+- **JDK 17/21 estates** have ML-KEM and ML-DSA since the October 2026 CPU, but no KDF API and no hybrid TLS (roadmap H1
+  2027). Recommend JDK 25.
 - **Side channels.** Use vetted implementations (JDK, Bouncy Castle), never hand-rolled lattice code.
 - **Performance.** ML-KEM is fast (often faster than ECDH); ML-DSA signing is fine; SLH-DSA signing is slow and
   signatures are large (7.8 KB to ~50 KB). Measure with JMH before claiming numbers.
@@ -363,8 +365,8 @@ Prioritisation rule for articles: **long-lived confidentiality first** (HNDL is 
 | "Hybrid TLS in Java needs code changes"      | ❌ Default on in current JDK 25 builds                                                                                              |
 | "RSA-2048 needs millions of qubits"          | ⚠️ Outdated. Gidney 2025: under 1 million; newer preprints claim far fewer                                                          |
 | "Quantum computers break AES"                | ❌ Grover only halves effective key length; AES-256 fine                                                                            |
-| "Banks have until 2035"                      | ⚠️ 2035 is a planning horizon; NIST deprecates after 2030; FINMA expects roadmap by mid-2027; HNDL makes long-lived data urgent now |
-| "Only 8% of Swiss FIs have a PQC roadmap"    | ⚠️ EY figure, cite as EY                                                                                                            |
+| "Banks have until 2035"                      | ⚠️ 2035 is a planning horizon; NIST deprecates after 2030; FINMA recommends roadmap by mid-2027; HNDL makes long-lived data urgent now |
+| "Only 8% of Swiss FIs have a PQC roadmap"    | ⚠️ FINMA survey of 60 institutions, reported by EY and CMS                                                                                                            |
 | "Falcon/FN-DSA is standardised"              | ❌ Still draft (FIPS 206)                                                                                                           |
 | "QKD replaces PQC"                           | ❌ NSA, NCSC, ANSSI and BSI favour PQC; QKD needs special hardware and does not authenticate                                        |
 
@@ -392,6 +394,8 @@ Standards and government:
 - G7 CEG Quantum Roadmap (Jan 2026): <https://home.treasury.gov/system/files/136/G7-CEG-Quantum-Roadmap.pdf>
 - G7 CEG statement: <https://www.gov.uk/government/publications/advancing-a-coordinated-roadmap-for-the-transition-to-post-quantum-cryptography-in-the-financial-sector/g7-cyber-expert-group-statement-on-advancing-a-coordinated-roadmap-for-the-transition-to-post-quantum-cryptography-in-the-financial-sector-january-20>
 - Europol PQC report: <https://www.europol.europa.eu/cms/sites/default/files/documents/Post-quantum-cryptography-report.pdf>
+- EU coordinated PQC roadmap: <https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography>
+- MAS consultation summary (Allen & Gledhill): <https://www.allenandgledhill.com/sg/publication/articles/34901/mas-consults-on-circular-on-quantum-safe-migration-and-timelines-for-financial-sector>
 - FCA blog: <https://www.fca.org.uk/news/blogs/act-now-be-resilient-quantum-future>
 - HKMA PACT guide: <https://www.hkma.gov.hk/media/eng/key-functions/banking/fintech-knowledge-hub/quantum-preparedness/PACT_Practitioner_Guide.pdf>
 - OSFI readiness phases: <https://www.osfi-bsif.gc.ca/en/risks/technology-cyber-risk-management/technology-risk-bulletin/quantum-readiness-phases-timelines>
@@ -404,7 +408,9 @@ Java:
 - JEP 510 KDF API: <https://openjdk.org/jeps/510>
 - JEP 527 hybrid TLS: <https://openjdk.org/jeps/527>
 - Inside.java on JEP 527: <https://inside.java/2026/02/17/tls-post-quantum-hybrid-key-exchange/>
-- PQC in LTS JDK releases: <https://inside.java/2026/08/07/post-quantum-cryptography-in-long-term-support-jdk-releases/>
+- PQC in LTS JDK releases (Oracle, with dates): <https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases>
+- JDK 21.0.13 release notes: <https://www.oracle.com/java/technologies/javase/21-0-13-relnotes.html>
+- JDK 17.0.21 release notes: <https://www.oracle.com/java/technologies/javase/17-0-21-relnotes.html>
 - Bouncy Castle releases: <https://bouncycastle.org/latest_releases.html>
 - Bouncy Castle PQC Almanac: <https://downloads.bouncycastle.org/java/docs/PQC-Almanac.pdf>
 
@@ -425,10 +431,10 @@ Secondary (cite with attribution only):
 
 ## 12. Open items before writing
 
-- [ ] Read NIST IR 8547 final primary text; confirm 2030 / 2035 wording
+- [x] Read NIST IR 8547 final primary text; 2030 / 2035 wording confirmed
 - [ ] Confirm EO 14412 and OMB M-26-15 on Federal Register / whitehouse.gov
 - [ ] Read FINMA Guidance 05/2026, HKMA circular and MAS consultation in original
-- [ ] Confirm exact Oracle backport dates for JDK 21 / 17 / 11 / 8
+- [x] Confirm exact Oracle backport dates for JDK 21 / 17 / 11 / 8 (Oracle Java blog, 6 August 2026)
 - [ ] Check RFC status of IETF hybrid TLS drafts
 - [ ] Cite exact DORA RTS article on cryptography
 - [ ] Build JMH benchmarks before quoting any performance numbers

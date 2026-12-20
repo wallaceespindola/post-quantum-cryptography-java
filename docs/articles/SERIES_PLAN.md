@@ -18,11 +18,13 @@ Hybrid first true
 Inventory    12 quantum-vulnerable key-pair/KEM services in this JVM
 ```
 
-- `make test`: 15 JUnit tests, 98% line coverage, JaCoCo gate at 80%.
+- `make test`: 19 JUnit tests, 99% line coverage, JaCoCo gate at 80%.
 - `HybridTlsTest` runs a real local TLS 1.3 handshake: a server that allows only `X25519MLKEM768` accepts a hybrid
   client and rejects an x25519-only client (JSSE throws `SSLProtocolException`, an `SSLException` subtype).
 - `MlKemKeyExchangeTest`: a tampered ML-KEM encapsulation does not throw; it yields a different secret (implicit
   rejection), so the failure appears later as `AEADBadTagException` in AES-GCM.
+- `JdkBehaviorTest`: sizes per ML-KEM and ML-DSA parameter set, seed-encoded private keys (86 B and 54 B), randomized
+  ML-DSA signatures, `DecapsulateException` on a wrong-length encapsulation, encapsulations bound into the hybrid key.
 - Raw sizes for reference: ML-KEM-768 public key 1184 B, ML-DSA-65 public key 1952 B (encoded X.509 adds the header).
   Ed25519 signature 64 B, ECDSA P-256 about 72 B (DER), RSA-2048 256 B, ML-DSA-44 2420 B, ML-DSA-87 4627 B.
 
@@ -47,21 +49,21 @@ Shared diagrams (canonical sources in `docs/diagrams/`, copy the source and PNG 
 | `hybrid-envelope` (.puml) | sequence of the hybrid envelope |
 | `hybrid-tls-handshake` (.puml) | ClientHello and ServerHello with the hybrid group |
 | `bank-pqc-touchpoints` (.mmd) | where PQC lands in a bank's architecture |
-| `migration-roadmap` (.mmd) | bank programme 2026 to 2035 with regulator milestones |
+| `migration-roadmap` (.mmd) | bank program 2026 to 2035 with regulator milestones |
 | `signature-sizes` (.mmd) | measured signature sizes, classical vs PQC |
 
 ## Platform outline
 
 | Platform | Angle | Working title | Code | Diagrams |
 |----------|-------|---------------|------|----------|
-| Dev.to | Hands-on: the four JCA calls that matter and how to run them | Post-quantum Java 25: ML-KEM, ML-DSA and hybrid TLS in plain JCA | `MlKemKeyExchange`, `HybridEnvelope`, `PaymentSigner`, `HybridTls` | hybrid-envelope, hybrid-tls-handshake |
+| Dev.to | Hands-on: the four JCA calls that matter and how to run them | Post-quantum Java 25: ML-KEM, ML-DSA and hybrid TLS in JCA | `MlKemKeyExchange`, `HybridEnvelope`, `PaymentSigner`, `HybridTls` | hybrid-envelope, hybrid-tls-handshake |
 | DZone | Governance and process: inventory, ownership, gates, regulator timeline, what to measure | Post-quantum migration in banks: governing the exit from RSA | `CryptoInventory`, `HybridTls.requireHybrid` | migration-roadmap, bank-pqc-touchpoints (JPEG) |
-| Medium | Opinion essay: harvest now, decrypt later is a data-retention problem, not a future one | Is your bank already late for a computer that doesn't exist yet? | one short `HybridTls` call at most | hndl-timeline |
-| LinkedIn | Solution architect's comparison: TLS by default vs application-level hybrid, JDK vs Bouncy Castle, ML-DSA vs SLH-DSA, HSM timing | Hybrid or pure post-quantum? The choices I'd make for a bank's Java estate | `HybridEnvelope.combine`, `HybridTls.requireHybrid` | bank-pqc-touchpoints, signature-sizes |
+| Medium | Opinion essay: harvest now, decrypt later is a data-retention problem, not a future one | Is your bank already late for a computer that doesn't exist? | one short `HybridTls` call at most | hndl-timeline |
+| LinkedIn | Solution architect's comparison: TLS by default vs application-level hybrid, JDK vs Bouncy Castle, ML-DSA vs SLH-DSA, HSM timing | Hybrid or pure post-quantum? My choices for a bank's Java | `HybridEnvelope.combine`, `HybridTls.requireHybrid` | bank-pqc-touchpoints, signature-sizes |
 | Substack | Code & Coffee habit: check which key exchange your JVM picks first, every patch cycle | Ask your JVM two questions after every patch | `HybridTls.defaultNamedGroups`, `CryptoInventory` | hybrid-tls-handshake |
 | InfoQ | Trend analysis: PQC moved from standards documents to runtime defaults, and what that shifts for finance | Post-Quantum Cryptography Moves from Standards to Runtime Defaults in Finance | none or one short call | own originals (JPEG) |
-| JavaPro | Code walkthrough: design choices, full listings, test mapping | From FIPS 203 to tested Java: quantum-safe payment crypto on JDK 25 | all classes and tests | own originals |
-| Hashnode | Build log: what broke while building the examples and how each fix is pinned by a test | What I learned building a hybrid post-quantum envelope in Java | `HybridEnvelope`, `MlKemKeyExchangeTest`, `HybridTlsTest`, `TestKeyStores` | hybrid-envelope |
+| JavaPro | Code walkthrough: design choices, full listings, test mapping | FIPS 203 to tested Java: quantum-safe payments on JDK 25 | all classes and tests | own originals |
+| Hashnode | Explainer: how post-quantum cryptography works in Java, JDK support, parameter sets and surprising behavior, each pinned by a test | Post-quantum cryptography in Java 25, explained with tests | `HybridEnvelope`, `ArchiveSigner`, `MlKemKeyExchangeTest`, `JdkBehaviorTest` | hybrid-envelope |
 | HackerNoon | Story and contrarian take: the JVM went post-quantum quietly, and TLS was the easy part | Your JVM went post-quantum. Your bank's data didn't. | `HybridTls.defaultNamedGroups` output | hndl-timeline, signature-sizes |
 | Speaker Deck | Talk: Post-Quantum Cryptography in Java for Financial Institutions | same | short snippets | shared diagrams |
 

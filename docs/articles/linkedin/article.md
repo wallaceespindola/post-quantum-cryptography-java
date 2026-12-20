@@ -8,7 +8,7 @@ description: A solution architect's comparison of post-quantum options for a ban
 
 <!-- Hashtags for the share post (LinkedIn articles have no tag field): #postquantumcryptography #java #softwarearchitecture #cybersecurity #fintech #banking -->
 
-# Hybrid or pure post-quantum? The choices I'd make for a bank's Java estate
+# Hybrid or pure post-quantum? My choices for a bank's Java
 
 ![Banner reading Hybrid by design: a padlock at the center of crossing orbital rings on a dark blue lattice grid](banner.png)
 
@@ -16,7 +16,7 @@ description: A solution architect's comparison of post-quantum options for a ban
 
 A bank's Java estate is rarely one thing. There is an API gateway facing the mobile app, a core banking platform that holds customer data for decades, a payments hub that signs ISO 20022 messages, an archive that must stay verifiable for decades and an internal PKI backed by HSMs. A JDK 25 service patched to the October 2026 critical patch update offers a post-quantum key exchange in TLS 1.3 by default.
 
-The questions an architect gets now are more specific. Is the TLS default enough, or do we need hybrid encryption at the application level? The rest follow from that: whether JDK 17 and 21 services wait for Oracle or move to Bouncy Castle, which signature algorithm goes where, and when to pin the hybrid group or leave the default alone. Below I compare the options and say which ones I'd choose. Every snippet comes from a tested repo: [post-quantum-cryptography-java on GitHub](https://github.com/wallaceespindola/post-quantum-cryptography-java).
+The questions an architect gets now are more specific. Is the TLS default enough, or do we need hybrid encryption at the application level? The rest follow from that: whether JDK 17 and 21 services stay put or move to 25, which signature algorithm goes where, and when to pin the hybrid group or leave the default alone. Below I compare the options and say which ones I'd choose. Every snippet comes from a tested repo: [post-quantum-cryptography-java on GitHub](https://github.com/wallaceespindola/post-quantum-cryptography-java).
 
 ![Bank architecture with post-quantum touchpoints: the mobile banking app uses ML-DSA code signing and hybrid TLS to the API gateway, core banking uses a hybrid envelope for PII, the payments hub signs ISO 20022 messages with ML-DSA towards clearing and SWIFT, the archive uses SLH-DSA and AES-256, and the internal PKI and HSM provide post-quantum roots under FIPS 140-3](diagrams/bank-pqc-touchpoints.png)
 
@@ -53,9 +53,9 @@ TLS by default for anything in transit. An envelope only where data lives long a
 
 On JDK 25 the platform has what most services need: ML-KEM ([JEP 496](https://openjdk.org/jeps/496)), ML-DSA ([JEP 497](https://openjdk.org/jeps/497)), the KDF API and hybrid TLS. The built-in route means no extra dependency and patches arriving with the regular JDK update cycle.
 
-JDK 17 and 21 are a different story. According to [Oracle's roadmap on inside.java](https://inside.java/2026/08/07/post-quantum-cryptography-in-long-term-support-jdk-releases/), post-quantum support for those releases is planned for the first half of 2027 (a roadmap, not shipped code). Until then, [Bouncy Castle](https://bouncycastle.org/latest_releases.html) is the practical option: it has offered ML-KEM, ML-DSA and SLH-DSA since version 1.79. The repo signs SLH-DSA with Bouncy Castle 1.87, since the JDK lacks it.
+JDK 17 and 21 are halfway there. The October 2026 update brought ML-KEM and ML-DSA to 17.0.21 and [21.0.13](https://www.oracle.com/java/technologies/javase/21-0-13-relnotes.html), but not hybrid TLS, which [Oracle's roadmap](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) plans for the first half of 2027. They also lack the final KDF API the envelope uses. [Bouncy Castle](https://bouncycastle.org/latest_releases.html) still has one clear job: SLH-DSA, which no JDK ships. The repo signs with version 1.87.
 
-The trade-off is ownership. Bouncy Castle is another provider to patch and track (1.87 was a security release), and it gives you no TLS default for free. I'd treat it as a bridge for older runtimes and the home for SLH-DSA, not as a reason to keep JDK 17 services alive longer.
+The trade-off is ownership. Bouncy Castle is another provider to patch and track (1.87 was a security release), and it gives you no TLS default for free. I'd keep it for SLH-DSA and for runtimes that can't take the October update yet, not as a reason to keep JDK 17 services alive longer.
 
 ![Close-up of the locking wheel on a steel bank vault door](images/vault-door.jpg)
 
@@ -104,7 +104,7 @@ So every stored ciphertext and signature should carry an algorithm identifier an
 - **Pin `X25519MLKEM768` on internal service-to-service links** after testing the path, and keep the default list on public endpoints.
 - **Use a reviewed hybrid construction (HPKE with a hybrid KEM) for long-lived data at rest,** with the repo's envelope as the model of what it has to do.
 - **ML-DSA-65 for payment messages and code signing, SLH-DSA for archives and audit logs.**
-- **Bouncy Castle on JDK 17 and 21** only as a bridge, with an upgrade to 25 as the plan.
+- **Move JDK 17 and 21 services to 25** for hybrid TLS and the KDF API, and keep Bouncy Castle for SLH-DSA.
 - **Algorithm IDs in every stored format** before any of the above ships.
 
 ## Where it stops

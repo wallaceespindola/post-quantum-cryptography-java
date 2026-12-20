@@ -38,7 +38,7 @@ All of it is plain JCA except SLH-DSA, which the JDK does not ship.
 Needs JDK 25 (25.0.5 or later for the hybrid TLS default) and Maven.
 
 ```bash
-make test   # 15 JUnit tests, JaCoCo 80% line coverage gate
+make test   # 19 JUnit tests, JaCoCo 80% line coverage gate
 make run    # prints key, encapsulation and signature sizes, TLS groups and an inventory count
 ```
 

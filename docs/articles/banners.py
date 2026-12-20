@@ -41,7 +41,7 @@ BANNERS = {
     "substack": ("docs/articles/substack/banner.png", (1200, 630), "amber", "Check your JVM", 15),
     "infoq": ("docs/articles/infoq/banner.jpg", (1024, 768), "mint", "Standards to defaults", 16),
     "javapro": ("docs/articles/javapro/banner.png", (1200, 630), "coral", "Tested PQC in Java", 17),
-    "hashnode": ("docs/articles/hashnode/banner.png", (1600, 840), "lime", "Build log", 18),
+    "hashnode": ("docs/articles/hashnode/banner.png", (1600, 840), "lime", "Explained with tests", 18),
     "hackernoon": ("docs/articles/hackernoon/banner.png", (1400, 600), "magenta", "Nobody noticed", 19),
 }
 

@@ -2,7 +2,7 @@
 title: "Your JVM went post-quantum. Your bank's data didn't."
 platform: HackerNoon
 author: Wallace Espindola
-description: "A routine JDK 25 patch made hybrid post-quantum TLS the default. That's the easy 10%. Recorded traffic, stored data, signatures, PKI and HSMs are still exposed."
+description: "A routine JDK 25 patch made hybrid post-quantum TLS the default. That's the easy part. Recorded traffic, stored data, signatures, PKI and HSMs are still exposed."
 tldr: "A routine October 2026 patch made JDK 25 offer hybrid post-quantum TLS first, with zero code changes. Nice. It covers live traffic between patched endpoints and little else: recorded traffic, stored data, long-lived signatures, PKI and HSMs are still on your plate."
 tags: [post-quantum-cryptography, java, cybersecurity, cryptography, fintech, banking, tls, software-architecture]
 category: Cybersecurity
@@ -29,7 +29,7 @@ Hybrid first true
 
 That first entry is `X25519MLKEM768`: classical X25519 glued to the post-quantum ML-KEM-768. It's now the first thing my JVM offers, by default, in a TLS 1.3 handshake.
 
-No code change, no flag. I ran an update the way I'd update a browser. [JEP 527](https://openjdk.org/jeps/527) shipped hybrid key exchange in JDK 27 in September, and the October update brought it back to JDK 25, [as Oracle had announced](https://inside.java/2026/08/07/post-quantum-cryptography-in-long-term-support-jdk-releases/).
+No code change, no flag. I ran an update the way I'd update a browser. [JEP 527](https://openjdk.org/jeps/527) shipped hybrid key exchange in JDK 27 in September, and the October update brought it back to JDK 25, [as Oracle had announced](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases).
 
 My first reaction was relief. The second one stuck around longer. TLS was the easy part, it happened quietly, and quiet wins get oversold in status meetings.
 
@@ -65,7 +65,7 @@ I can already picture the steering committee slide: "JDK patched. TLS hybrid by 
 
 So here's the real scoreboard:
 
-![Diagram of what the October 2026 JDK 25 patch covered: new TLS 1.3 sessions between patched JSSE endpoints are covered, while traffic recorded before the patch, data at rest in databases, backups and queues, RSA and ECDSA signatures and certificates, PKI roots and HSM keys, and JDK 17 and 21 estates are not covered](diagrams/patch-scoreboard.png)
+![Diagram of what the October 2026 JDK 25 patch covered: new TLS 1.3 sessions between patched JSSE endpoints are covered, while traffic recorded before the patch, data at rest in databases, backups and queues, RSA and ECDSA signatures and certificates, PKI roots and HSM keys, and TLS on JDK 17 and 21 are not covered](diagrams/patch-scoreboard.png)
 
 One green box. Five red ones. Let's walk the red ones.
 
@@ -126,7 +126,7 @@ My beef is with complacency. The patch itself is fine, and in some setups the qu
 | Bank-to-bank link, you control both ends | Only if both ends speak the hybrid group | Pin `X25519MLKEM768`. The repo's `HybridTlsTest` shows a hybrid-only server accepting a hybrid client and rejecting an x25519-only one with an `SSLProtocolException`. |
 | Public endpoint, unknown clients | Partly, peers without hybrid support fall back to classical groups like x25519 | Don't pin. Pinning here is a self-inflicted outage. |
 | Old firewalls, load balancers or TLS-inspecting proxies in the path | Maybe not | The hybrid key share makes the ClientHello bigger (the ML-KEM-768 public key alone is 1,184 bytes raw). Test your real network path. |
-| Estate still on JDK 17 or 21 | No | Use Bouncy Castle for the algorithms, or wait for the backports Oracle's roadmap puts in 2027. For you, my opening scene hasn't happened yet. |
+| Estate still on JDK 17 or 21 | Not for TLS | The October update gave you ML-KEM and ML-DSA (17.0.21 and 21.0.13), but hybrid TLS is on [Oracle's roadmap](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) for the first half of 2027. Move to 25 and you get it today. Until then, my opening scene hasn't happened for you. |
 
 ## The boring checklist that actually matters
 

@@ -60,6 +60,6 @@ legend bottom
   |<#DCFCE7>      | Mostly arrives with a JDK upgrade |
   |<#FEF9C3>      | Code and configuration changes |
   |<#FFEDD5>      | Depends on vendors and schemes |
-  |<#FEE2E2>      | Multi-year programme work |
+  |<#FEE2E2>      | Multi-year program work |
 endlegend
 @enduml
