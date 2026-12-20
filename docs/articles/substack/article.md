@@ -1,5 +1,5 @@
 ---
-title: "Ask your JVM two questions after every patch"
+title: "Is your JVM post-quantum yet? Two questions to ask after every patch"
 platform: Substack
 newsletter: Code & Coffee
 author: Wallace Espindola
@@ -10,12 +10,12 @@ tags: [java, post-quantum-cryptography, tls, security, jdk-25]
 <!--
 Posting notes, not part of the body.
 Suggested subject line: Your JVM changed its first TLS offer in October
-Preview text (subtitle): A two-minute check to run after every JDK patch.
+Preview text (subtitle): JDK 25 now offers hybrid post-quantum TLS by default. A two-minute check tells you whether your services actually use it.
 -->
 
 ![Abstract banner for the Code & Coffee issue on checking which TLS key exchange a JVM offers first](banner.png)
 
-# Ask your JVM two questions after every patch
+# Is your JVM post-quantum yet? Two questions to ask after every patch
 
 **TL;DR:** After every JDK patch, ask your JVM which TLS key exchange it offers first and run a small crypto inventory. Since the October 2026 CPU, JDK 25 offers hybrid post-quantum `X25519MLKEM768` first, but only if nothing in your setup quietly overrides it.
 
