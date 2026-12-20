@@ -20,7 +20,7 @@ Inventory    12 quantum-vulnerable key-pair/KEM services in this JVM
 
 - `make test`: 19 JUnit tests, 99% line coverage, JaCoCo gate at 80%.
 - `HybridTlsTest` runs a real local TLS 1.3 handshake: a server that allows only `X25519MLKEM768` accepts a hybrid
-  client and rejects an x25519-only client (JSSE throws `SSLProtocolException`, an `SSLException` subtype).
+  client and rejects an x25519-only client (JSSE throws `SSLProtocolException`, which the test asserts).
 - `MlKemKeyExchangeTest`: a tampered ML-KEM encapsulation does not throw; it yields a different secret (implicit
   rejection), so the failure appears later as `AEADBadTagException` in AES-GCM.
 - `JdkBehaviorTest`: sizes per ML-KEM and ML-DSA parameter set, seed-encoded private keys (86 B and 54 B), randomized

@@ -378,14 +378,14 @@ It only helps when the peer supports it too, and native TLS stacks like Netty wi
 
 - A local TLS 1.3 server that allows **only** `X25519MLKEM768`
 - A hybrid client: handshake succeeds
-- An x25519-only client: handshake fails with an `SSLException`
+- An x25519-only client: handshake fails with an `SSLProtocolException`
 - Keystores built at test time with the JDK's `keytool`, no key material in git
 
 `make test`: 19 tests, 99% line coverage, 80% gate in CI.
 
 <!--
 I didn't want to just print a list and trust it. HybridTlsTest starts a real server that accepts only the hybrid group. A hybrid client connects; a classical-only client is rejected.
-One surprise while building it: JSSE reports the rejection as SSLProtocolException, not SSLHandshakeException, so the test asserts the common parent.
+One surprise while building it: JSSE reports the rejection as SSLProtocolException, not SSLHandshakeException, and the test pins that type.
 -->
 
 ---

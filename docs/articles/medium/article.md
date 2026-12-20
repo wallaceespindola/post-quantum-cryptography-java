@@ -18,7 +18,7 @@ Meta description: Harvest now, decrypt later turns long bank data retention into
 
 A customer signs a 25-year mortgage this month. The application, the income statements, the identity documents and the property valuation travel between a broker, a bank's API gateway, a credit bureau and a document archive. Every hop is protected by TLS, and most of those TLS sessions agree on their keys with elliptic-curve Diffie-Hellman. The file then sits in the bank's systems, and in its backups, for the life of the loan and some years after.
 
-None of that is unusual. It is how retail banking works, and it is mostly done well. The uncomfortable part is a question nobody in that flow has to answer today: who else kept a copy of those encrypted bytes, and what will they be able to do with them in ten years?
+This is how retail banking works, and it is mostly done well. The uncomfortable part is a question nobody in that flow has to answer today: who else kept a copy of those encrypted bytes, and what will they be able to do with them in ten years?
 
 That question is the whole of "harvest now, decrypt later", and I think the financial industry still files it in the wrong drawer. It gets treated as a future technology risk, something to plan for when quantum computers get closer. I see it as a data-retention problem that banks already have, because the data they are obliged to keep outlives the cryptography protecting it in transit.
 
@@ -28,9 +28,9 @@ This is an opinion piece. I'll explain why I think the timeline is tighter than 
 
 Harvest now, decrypt later (HNDL) is a simple idea. An adversary records encrypted traffic, or steals encrypted backups, and stores it. Storage is cheap and there is no deadline. Once a cryptographically relevant quantum computer (CRQC) exists, Shor's algorithm breaks the RSA and elliptic-curve math that protected the key exchange, and the recorded sessions open up.
 
-Two points about this are easy to lose. First, no CRQC exists as of 2026, and nobody can break RSA with a quantum computer today. Anyone telling you otherwise is selling something. Second, that fact doesn't help much, because the recording happens now and the decryption can happen whenever the machine arrives. The attacker's timeline starts today, and yours starts when you notice.
+Keep two points in mind. First, no CRQC exists as of 2026, and nobody can break RSA with a quantum computer today. Second, that fact doesn't help much, because the recording happens now and the decryption can happen whenever the machine arrives. The attacker's timeline starts today, and yours starts when you notice.
 
-A quantum computer doesn't break everything. Symmetric encryption and hashes survive. Grover's algorithm gives a quadratic speed-up against them, which is why AES-256 is the recommendation, but AES-256, SHA-256 and HMAC are considered safe. The exposure is in public-key cryptography: RSA, ECDH, ECDSA, EdDSA and classic Diffie-Hellman. That's the part that agrees on keys and signs things, which in a bank means nearly every connection and every trust decision.
+A quantum computer doesn't break everything. Symmetric encryption and hashes survive. Grover's algorithm gives a quadratic speed-up against them, which is why AES-256 is the recommendation. With that key size, AES-256, SHA-256 and HMAC are considered safe. The exposure is in public-key cryptography: RSA, ECDH, ECDSA, EdDSA and classic Diffie-Hellman. That's the part that agrees on keys and signs things, which in a bank means nearly every connection and every trust decision.
 
 There is a second, slower threat next to HNDL that I'd call "trust now, forge later". Once RSA or ECDSA private keys can be derived from public keys, signatures can be forged. Payment instructions, code-signing certificates for mobile banking apps and ATMs, internal root CAs and archived contracts all rely on signatures that someone expects to stay trustworthy for a long time. HNDL is about confidentiality and it is already in progress. Forgery is about integrity and it only bites once the machine exists, but the keys and roots involved live for decades, so the planning horizon is the same.
 
@@ -46,11 +46,11 @@ If X + Y is greater than Z, the data is already at risk, because data captured d
 
 ![Harvest now, decrypt later timeline: an attacker records encrypted bank traffic and backups today, stores them for years on cheap disks, decrypts KYC files, mortgage records and trade data once a CRQC exists at an unknown date, with Mosca's inequality noting that X years of secrecy plus Y years of migration greater than Z years until a CRQC means the data is already at risk](diagrams/hndl-timeline.png)
 
-X is what makes the inequality uncomfortable for banks. Other industries can argue about whether their data matters in ten years, but banks don't get that choice, because retention is set for them. KYC records typically have to be kept for years after the customer relationship ends, mortgage files typically live as long as the loan and then some, and payment messages carry audit retention that typically runs well past their settlement. A long-standing customer's identity file can easily outlive two or three generations of the IT systems that hold it.
+X is what makes the inequality uncomfortable for banks. Other industries can argue about whether their data matters in ten years, but banks don't get that choice, because retention is set for them. KYC records typically have to be kept for years after the customer relationship ends, mortgage files live as long as the loan and then some, and payment messages carry audit retention that runs well past their settlement. A long-standing customer's identity file can easily outlive two or three generations of the IT systems that hold it.
 
-Y is the number people underestimate. A large bank's cryptography isn't in one place. It's in the JVMs, the load balancers, the HSMs, the card schemes, the core-banking vendor, the mobile app, the partner links, the archive formats and the internal PKI. My own rule of thumb is that a realistic migration for a large bank is 5 to 10 years, and I don't think that's pessimistic. Public-key cryptography has never been replaced across a whole bank at once, and every one of those places has its own owner and release cycle.
+In my experience Y gets underestimated. A large bank's cryptography isn't in one place. It's in the JVMs, the load balancers, the HSMs, the card schemes, the core-banking vendor, the mobile app, the partner links, the archive formats and the internal PKI. My own rule of thumb is that a realistic migration for a large bank is 5 to 10 years, and I don't think that's pessimistic. As far as I know, no bank has ever replaced its public-key cryptography everywhere at once, and every one of those places has its own owner and release cycle.
 
-Then Z, which nobody knows. I'll come back to it, because it's the number everyone wants to argue about. For now, take a deliberately generous case: a CRQC in 2035, nine years from now. Plug in a 25-year mortgage file and a 7-year migration. That gives 25 + 7 = 32, against 9. It isn't close. Even if you halve the retention and assume a fast migration, the inequality holds for any data a bank is required to keep for more than a few years.
+Then Z, which nobody knows. I'll come back to it, because it's the number everyone wants to argue about. For now, take a deliberately generous case: a CRQC in 2035, nine years from now. Plug in a 25-year mortgage file and a 7-year migration. That gives 25 + 7 = 32, against 9. Even if you halve the retention and assume a fast migration, the inequality holds for any data a bank is required to keep for more than a few years.
 
 I find it helpful to read the inequality backwards. Instead of telling you when to start, it points at the data that was already lost the moment it crossed the network under classical key exchange, if anyone was listening. You can't fix that retroactively. Re-encrypting an archive protects the copy you hold, not the copy someone recorded in transit last year.
 
@@ -58,9 +58,9 @@ I find it helpful to read the inequality backwards. Instead of telling you when 
 
 Most of the dates in this space cluster around 2030 and 2035, and I understand why 2035 feels comfortable. It's three budget cycles away, maybe four. It's beyond the tenure of most people who would have to sign off on the work.
 
-The dates themselves: [NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), finalized in October 2026, deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035, as summarized by the [CSA](https://labs.cloudsecurityalliance.org/research/csa-research-note-nist-ir8547-pqc-transition-20261030-csa-st/). Check the primary text before you quote those dates in a policy. The [G7 Cyber Expert Group's January 2026 roadmap](https://home.treasury.gov/system/files/136/G7-CEG-Quantum-Roadmap.pdf) for the financial sector is non-binding and, as legal summaries describe it, works with a 2035 planning horizon. The EU's [coordinated roadmap](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography) from June 2025 asks member states to start by the end of 2026, to cover high-risk use cases (finance among them) by the end of 2030, and to migrate as much as feasible by 2035.
+The dates themselves: [NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), finalized in October 2026, deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035. The [G7 Cyber Expert Group's January 2026 roadmap](https://home.treasury.gov/system/files/136/G7-CEG-Quantum-Roadmap.pdf) for the financial sector is non-binding and, as legal summaries describe it, works with a 2035 planning horizon. The EU's [coordinated roadmap](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography) from June 2025 asks member states to start by the end of 2026, to cover high-risk use cases (finance among them) by the end of 2030, and to migrate as much as feasible by 2035.
 
-So 2035 is the end of the road. The deprecation date is 2030, and the EU expects high-risk use cases done by then. Some supervisors want plans much sooner. According to [EY's summary of FINMA Guidance 05/2026](https://www.ey.com/en_ch/insights/cybersecurity/finma-guidance-on-quantum-computing-risk), the Swiss supervisor recommends a board-approved post-quantum roadmap by mid-2027, and its own survey of 60 institutions found that only 8% had one. In Singapore, MAS [has proposed](https://www.allenandgledhill.com/sg/publication/articles/34901/mas-consults-on-circular-on-quantum-safe-migration-and-timelines-for-financial-sector) that domestic systemically important banks and critical infrastructure owners submit migration plans by 30 June 2027 (it is a proposal, not a rule yet). And PCI DSS v4.0.1 requirement 12.3.3 has required an annual review of the cipher suites and protocols in use since 31 March 2025, which is a crypto inventory by another name.
+2035 is the final cutoff, not the working deadline. The deprecation date is 2030, and the EU expects high-risk use cases done by then. Some supervisors want plans much sooner. According to [EY's summary of FINMA Guidance 05/2026](https://www.ey.com/en_ch/insights/cybersecurity/finma-guidance-on-quantum-computing-risk), the Swiss supervisor recommends a board-approved post-quantum roadmap by mid-2027, and its own survey of 60 institutions found that only 8% had one. In Singapore, MAS [has proposed](https://www.allenandgledhill.com/sg/publication/articles/34901/mas-consults-on-circular-on-quantum-safe-migration-and-timelines-for-financial-sector) that domestic systemically important banks and critical infrastructure owners submit migration plans by 30 June 2027 (it is a proposal, not a rule yet). And PCI DSS v4.0.1 requirement 12.3.3 has required an annual review of the cipher suites and protocols in use since 31 March 2025, which is a crypto inventory by another name.
 
 Put Y back into the picture. If the migration takes 5 to 10 years and the 2030 deprecation is the date that matters for new systems, a bank that starts in earnest in 2027 is already cutting it fine. A bank that waits for 2035 to feel close will find the runway already gone.
 
@@ -71,7 +71,7 @@ Then there is Z itself. I don't predict a date, and I'd be wary of anyone who do
 - In February 2026, a preprint from Iceberg Quantum claimed under 100,000 physical qubits using qLDPC codes (a preprint, not peer reviewed).
 - In October 2026, Alice & Bob [published a vendor estimate](https://thequantuminsider.com/2026/10/29/alice-bob-22593-qubits-break-rsa-2048/) of 22,593 cat qubits and about 3.14 days.
 
-These estimates use different hardware assumptions and aren't directly comparable, and two of them are a preprint and a vendor claim. I wouldn't put any one of them in a board deck as a fact. The direction is the point: on comparable assumptions, the published counts went from about 20 million to under a million in six years, and newer claims go lower still. That doesn't tell me when a machine arrives. It tells me that a plan built on "Z is comfortably large" is a bet I wouldn't want to defend.
+These estimates use different hardware assumptions and aren't directly comparable, and two of them are a preprint and a vendor claim. I wouldn't put any one of them in a board deck as a fact. What I take from them is the trend: Gidney's own estimates went from about 20 million to under a million qubits in six years, and newer claims go lower still. That doesn't tell me when a machine arrives. It tells me that a plan built on "Z is comfortably large" is a bet I wouldn't want to defend.
 
 ![Rows of numbered metal safe deposit boxes in a bank vault](images/deposit-boxes.jpg)
 
@@ -79,7 +79,7 @@ These estimates use different hardware assumptions and aren't directly comparabl
 
 ## The cheap first step is already in your JDK
 
-Now for the good news. For a Java estate, the first and most valuable HNDL fix costs almost nothing.
+For a Java estate, the first and most valuable HNDL fix costs almost nothing.
 
 [JEP 527](https://openjdk.org/jeps/527) adds hybrid post-quantum key exchange to TLS 1.3. It landed in JDK 27 and was backported to JDK 25 with the October 2026 Critical Patch Update. On a current JDK 25 build, the hybrid group `X25519MLKEM768` (classical X25519 combined with ML-KEM-768 from FIPS 203) is the first named group the JVM offers in a TLS 1.3 handshake. You don't change any code. You patch the runtime.
 
@@ -97,7 +97,7 @@ On Corretto 25.0.5 the first entry it returns is `X25519MLKEM768`, ahead of `x25
 
 Why hybrid and not pure ML-KEM? Because ML-KEM is young as a deployed standard, and hybrid means an attacker has to break both halves. If a flaw turns up in ML-KEM, X25519 still holds against today's computers. If a CRQC turns up, ML-KEM still holds against it. During a transition, that's the right trade.
 
-This is the first step I'd take in any bank running Java, this quarter. Recorded TLS traffic is exactly what HNDL targets, and every connection that negotiates the hybrid group stops adding to an attacker's archive. It also costs nothing beyond the patching you should be doing anyway.
+This is the first step I'd take in any bank running Java, this quarter. Recorded TLS traffic is exactly what HNDL targets, and every connection that negotiates the hybrid group stops adding sessions an attacker can decrypt later. It also costs nothing beyond the patching you should be doing anyway.
 
 The coverage is narrower than it sounds, and this is where the good news gets oversold:
 
@@ -133,26 +133,21 @@ Data at rest is the other half of HNDL. A stolen encrypted backup is just as har
 
 Crypto agility ties these four together. Every system that hard-codes `"RSA"` or `"SHA256withECDSA"` in source, or stores ciphertext without an algorithm identifier, turns a configuration change into a code change and a data migration. I'd argue the most useful architectural work a bank can do in the next year is to keep algorithm choice in configuration and policy, and to make every stored ciphertext and signature say which algorithm produced it.
 
-## What I think, and what I don't
+## What I don't think
 
-I've stated a lot of opinions, so here they are in one place, with the limits.
+I've stated a lot of opinions, so here are the limits. I don't think anyone can tell you the year a CRQC arrives, and I don't trust plans that depend on one. Quantum computers don't break all encryption, and AES-256 and SHA-2 are fine. I don't think quantum key distribution replaces post-quantum cryptography. NSA, NCSC, ANSSI and BSI all favor PQC, and QKD needs special hardware and doesn't authenticate anything. FN-DSA isn't ready for production while FIPS 206 is a draft. And I don't think a bank should write its own hybrid combiner for production. The repo has a teaching version of a hybrid envelope (X25519 plus ML-KEM-768 fed through HKDF into AES-256-GCM), and its own notes say to use a reviewed construction such as HPKE with a hybrid KEM instead.
 
-HNDL is a present-tense risk for any bank holding data with long retention, and Mosca's inequality makes that hard to argue with once you put the bank's own retention numbers into it. The cheap TLS step should be taken immediately, because it's nearly free and it reduces the one exposure that is accumulating right now. The first real deliverable of a post-quantum program is an inventory: what cryptography runs where, who owns it, how long the data behind it lives. PCI DSS already asks for most of that every year.
-
-The signature and PKI work, in my view, is the long pole, and its schedule is set by vendors and standards bodies as much as by the bank. That's an argument for starting the conversations early, not for waiting.
-
-Now what I don't think. I don't think anyone can tell you the year a CRQC arrives, and I don't trust plans that depend on one. Quantum computers don't break all encryption, and AES-256 and SHA-2 are fine. I don't think quantum key distribution replaces post-quantum cryptography. NSA, NCSC, ANSSI and BSI all favor PQC, and QKD needs special hardware and doesn't authenticate anything. FN-DSA isn't ready for production while FIPS 206 is a draft. And I don't think a bank should write its own hybrid combiner for production. The repo has a teaching version of a hybrid envelope (X25519 plus ML-KEM-768 fed through HKDF into AES-256-GCM), and its own notes say to use a reviewed construction such as HPKE with a hybrid KEM instead.
-
-There's one more thing I don't know, and I'd rather say it than paper over it. I haven't benchmarked these algorithms under load. I expect ML-KEM to be fast and ML-DSA signing to cope with payment volumes, but I won't put numbers on either until there's a JMH benchmark in the repo to back them.
+One more thing I don't know: I haven't benchmarked these algorithms under load. I expect ML-KEM to be fast and ML-DSA signing to cope with payment volumes, but I won't put numbers on either until there's a JMH benchmark in the repo to back them.
 
 ## Wrapping up
 
-The quantum computer that breaks RSA doesn't exist yet, and it may not for years. The data it would read is being created and transmitted today. Here is where I land:
+The quantum computer that breaks RSA doesn't exist yet, and it may not for years. The data it would read is being created and transmitted today. In short:
 
 - Harvest now, decrypt later is a data-retention problem, and banks own some of the longest retention periods of any industry.
 - Mosca's inequality, with a bank's real numbers for KYC and mortgage files, says much of that data is already at risk.
-- 2035 is the end of the transition, not the start; NIST deprecates quantum-vulnerable algorithms after 2030, and some supervisors want plans by 2027.
+- 2035 is the final cutoff. NIST deprecates quantum-vulnerable algorithms after 2030, and some supervisors want plans by 2027.
 - The first fix is cheap: patch JDK 25 to the October 2026 CPU or later, and check which connections actually negotiate `X25519MLKEM768`.
+- The first real deliverable is an inventory: what cryptography runs where, who owns it and how long the data behind it lives.
 - The hard work is signatures, PKI, HSMs and archives, and much of its schedule sits with vendors and standards bodies.
 - Crypto agility is the architectural habit that makes all of it manageable.
 

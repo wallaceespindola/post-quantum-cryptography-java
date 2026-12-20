@@ -19,7 +19,7 @@ A Java service usually meets public-key cryptography in three places: agreeing o
 
 Reading the specifications tells you what the new algorithms are. It doesn't tell you what `decapsulate` does with a corrupted input or why two signatures over the same bytes differ. So I wrote the examples and pinned the answers with tests, in [post-quantum-cryptography-java](https://github.com/wallaceespindola/post-quantum-cryptography-java). All results below come from Corretto 25.0.5 (the October 2026 update) and Bouncy Castle 1.87.
 
-This article explains how post-quantum cryptography works in Java. It isn't a migration plan, and I have no performance numbers to offer.
+This article is about how post-quantum cryptography behaves in Java. Migration planning and performance are out of scope here.
 
 ## What replaces what
 
@@ -33,7 +33,7 @@ NIST published three standards in [August 2024](https://csrc.nist.gov/projects/p
 | Encrypt data | AES-256-GCM | No change | `Cipher` |
 | Hash, MAC, derive keys | SHA-2, HMAC, HKDF | No change | `MessageDigest`, `Mac`, `KDF` |
 
-The last two rows matter as much as the first three. Symmetric encryption and hashing survive: Grover's algorithm only reduces their margin, which is why AES-256 is the recommended size. You keep your AES-GCM code and change how the key gets there.
+Look at the last two rows as well. Symmetric encryption and hashing survive: Grover's algorithm only reduces their margin, which is why AES-256 is the recommended size. You keep your AES-GCM code and change how the key gets there.
 
 ML-KEM and ML-DSA both rest on problems over structured lattices. SLH-DSA rests only on hash functions. That difference is the reason to have two signature standards, since a breakthrough against lattices wouldn't touch SLH-DSA.
 
@@ -95,7 +95,7 @@ void tamperedEncapsulationYieldsADifferentSecretNotAnException() throws Exceptio
 }
 ```
 
-The standard asks for this. Telling an attacker "that ciphertext was invalid" leaks information they can use to recover the key, one query at a time. Implicit rejection returns a pseudorandom secret instead, and the caller can't tell the difference. The practical rule: a KEM secret proves nothing until an authenticated cipher has used it.
+The standard asks for this. Telling an attacker "that ciphertext was invalid" leaks information they can use to recover the key, one query at a time. Implicit rejection returns a pseudorandom secret instead, and the caller can't tell the difference. So don't treat a KEM secret as proof of anything until an authenticated cipher has used it.
 
 ## Hybrid encryption: two secrets, one key
 
@@ -103,7 +103,7 @@ ML-KEM is young compared with X25519. During the transition, the cautious design
 
 ![Sequence diagram of the hybrid envelope: the bank publishes an X25519 and an ML-KEM-768 public key, the payment gateway encapsulates against both, feeds both secrets and both encapsulations into HKDF-SHA256, encrypts the record with AES-256-GCM and sends both encapsulations, the IV and the ciphertext; the bank decapsulates both and derives the same key](diagrams/hybrid-envelope.png)
 
-The mixing step is where the design lives. It uses the KDF API that became final in Java 25 ([JEP 510](https://openjdk.org/jeps/510)):
+Most of the design decisions sit in the mixing step, which uses the KDF API that became final in Java 25 ([JEP 510](https://openjdk.org/jeps/510)):
 
 ```java
 /** Both shared secrets go into HKDF; both encapsulations are bound into the context info. */
@@ -150,7 +150,7 @@ ML-DSA arrives through the `Signature` class ([JEP 497](https://openjdk.org/jeps
 | Algorithm | NIST category | Public key (raw) | Signature |
 | --- | --- | --- | --- |
 | Ed25519 | Not quantum-safe | 32 B | 64 B |
-| RSA-2048 | Not quantum-safe | About 270 B | 256 B |
+| RSA-2048 | Not quantum-safe | About 270 B (PKCS#1 encoded) | 256 B |
 | ML-DSA-44 | 2 | 1,312 B | 2,420 B |
 | ML-DSA-65 | 3 | 1,952 B | 3,309 B |
 | ML-DSA-87 | 5 | 2,592 B | 4,627 B |
@@ -158,9 +158,9 @@ ML-DSA arrives through the `Signature` class ([JEP 497](https://openjdk.org/jeps
 
 I use ML-DSA-65 in the examples, and the JDK agrees: it's the default for plain `"ML-DSA"`.
 
-Two habits from older algorithms need to go. The first is comparing signatures. The JDK mixes fresh randomness into each ML-DSA signature, so signing the same message twice gives different bytes, and both verify. A test or a deduplication job that compares signature bytes will break. Ed25519 and classic RSA signatures are deterministic, which is how that habit forms.
+Two habits from older algorithms need to go. The first is comparing signatures. The JDK mixes fresh randomness into each ML-DSA signature, so signing the same message twice gives different bytes, and both verify. A test or a deduplication job that compares signature bytes will break. Ed25519 and RSA PKCS#1 v1.5 signatures are deterministic, which is how that habit forms.
 
-The second is judging a key by its size. On 25.0.5, an encoded ML-DSA private key is 54 bytes for every parameter set, and an ML-KEM one is 86. The JDK stores the short seed the key was generated from and expands it when needed. It's compact, but older builds may not read it. Oracle's [21.0.13 release notes](https://www.oracle.com/java/technologies/javase/21-0-13-relnotes.html) describe the `jdk.mlkem.pkcs8.encoding` and `jdk.mldsa.pkcs8.encoding` properties that control the format. Check them before you move a keystore between JDK versions.
+The second is judging a key by its size. On 25.0.5, an encoded ML-DSA private key is 54 bytes for every parameter set, and an ML-KEM one is 86. The JDK stores the short seed the key was generated from and expands it when needed. Oracle's [21.0.13 release notes](https://www.oracle.com/java/technologies/javase/21-0-13-relnotes.html) describe the `jdk.mlkem.pkcs8.encoding` and `jdk.mldsa.pkcs8.encoding` properties that control the format. Check them before you move a keystore between JDK versions.
 
 ## SLH-DSA: the conservative option
 
@@ -199,14 +199,15 @@ Then look for the `ServerHello` message, which holds the server's choice. On my 
 ```text
 "ServerHello": {
     "key_share (51)": {
-        "named group": X25519MLKEM768
+        "server_share": {
+            "named group": X25519MLKEM768
 ```
 
 If it says `x25519`, the session has no post-quantum protection. The `ClientHello` isn't enough, because it only lists what your side offered.
 
 What this protects is confidentiality. The server still proves its identity with an RSA or ECDSA certificate, since JEP 527 covers key exchange only. That's acceptable for now: forging a certificate needs a quantum computer during the handshake, while decrypting a recording can wait for one.
 
-For links where you own both ends, `HybridTls.requireHybrid` in the repo allows only the hybrid group. A client that offers only `x25519` then fails with an `SSLProtocolException` and the alert `unexpected_message`, not the `SSLHandshakeException` I expected. Catch `SSLException` if you handle it.
+For links where you own both ends, `HybridTls.requireHybrid` in the repo allows only the hybrid group. A client that offers only `x25519` then fails with an `SSLProtocolException` and the alert `unexpected_message`, not the `SSLHandshakeException` I expected, and `HybridTlsTest` now pins that exact type. Catch `SSLException` if you handle it.
 
 ## What Java 25 doesn't give you yet
 
@@ -225,9 +226,9 @@ For links where you own both ends, `HybridTls.requireHybrid` in the repo allows 
 
 ## Wrapping up
 
-Post-quantum cryptography in Java 25 is mostly familiar APIs with new behavior behind them. ML-KEM hands you a secret you didn't choose and stays quiet when the input was tampered with. ML-DSA signs the same message differently each time. Hybrid TLS switches itself on, and falls back without telling you. None of this is difficult once you've seen it, and a small test is the cheapest way to see it.
+Post-quantum cryptography in Java 25 is mostly familiar APIs with new behavior behind them. ML-KEM hands you a secret you didn't choose and stays quiet when the input was tampered with. ML-DSA signs the same message differently each time. Hybrid TLS switches itself on, and falls back without telling you. Each of these took me one short JUnit test to pin down, so write the test before you rely on the behavior.
 
-Which of these would have caught your code out: the silent decapsulation, the changing signatures or the TLS fallback? I'd like to hear in the comments.
+Has one of these behaviors already caught your code out? I'd like to hear in the comments.
 
 **Examples repository:** every example in this article (the Java 25 code, the JUnit tests, the diagrams and the research notes) is in <https://github.com/wallaceespindola/post-quantum-cryptography-java>.
 

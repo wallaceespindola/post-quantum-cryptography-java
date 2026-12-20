@@ -2,7 +2,7 @@
 DZone submission metadata
 TL;DR: A proposed governance model for moving a bank's Java estate off RSA and ECC: crypto inventory and CBOM, named owners, CI gates, regulator dates and what to measure.
 Article type: Analysis
-Summary (meta description): How to govern a post-quantum migration in a bank: crypto inventory, CBOM, ownership, CI gates, regulator timeline, metrics and trade-offs, with tested Java 25 code.
+Summary (meta description): How to govern a bank's post-quantum migration: crypto inventory, CBOM, ownership, CI gates, regulator dates, metrics and trade-offs, with tested Java 25 code.
 Primary zone: Security. Additional zones: Java, Software Design and Architecture, DevOps.
 Tags: post-quantum-cryptography, java, security, banking, governance, tls
 -->
@@ -13,11 +13,11 @@ Tags: post-quantum-cryptography, java, security, banking, governance, tls
 
 **TL;DR:** A proposed governance model for moving a bank's Java estate off RSA and ECC: crypto inventory and CBOM, named owners, CI gates, regulator dates and what to measure.
 
-Most banks already know that RSA and elliptic-curve cryptography (ECC) have an expiry date. NIST published the first three post-quantum standards in August 2024 ([FIPS 203, 204 and 205](https://csrc.nist.gov/projects/post-quantum-cryptography)), and since the October 2026 Critical Patch Update, JDK 25 offers the hybrid TLS group `X25519MLKEM768` first by default. The algorithms are settled. What's left is that a bank's cryptography is spread over hundreds of services, keystores, hardware security modules (HSMs), vendor products and partner links, and nobody owns all of it.
+Most banks already know that RSA and elliptic-curve cryptography (ECC) have an expiry date. NIST published the first three post-quantum standards in August 2024 ([FIPS 203, 204 and 205](https://csrc.nist.gov/projects/post-quantum-cryptography)), and since the October 2026 Critical Patch Update, JDK 25 offers the hybrid TLS group `X25519MLKEM768` first by default. The algorithms are settled. What's left is that a bank's cryptography is spread over many services, keystores, hardware security modules (HSMs), vendor products and partner links, and nobody owns all of it.
 
-That makes the post-quantum migration a governance problem before it is a coding problem. Someone has to find the cryptography, decide what moves first, stop new RSA keys from showing up while the old ones are being replaced, and report progress to a board and, increasingly, to a supervisor. The code is the smaller piece.
+That makes the post-quantum migration a governance problem before it is a coding problem. Someone has to find the cryptography, decide what moves first, stop new RSA keys from showing up while the old ones are being replaced, and report progress to a board and, increasingly, to a supervisor. Writing the code takes less effort than any of that.
 
-This article covers that governance side: inventory and Cryptography Bill of Materials (CBOM), roles, gates in the delivery pipeline, the regulator timeline, what to measure and the trade-offs. It's a proposal, built on the facts and the tested Java 25 examples in the [companion repository](https://github.com/wallaceespindola/post-quantum-cryptography-java). I don't have results from a live bank rollout, and I won't invent any.
+This article covers that governance side: inventory and Cryptography Bill of Materials (CBOM), roles, gates in the delivery pipeline, the regulator timeline, what to measure and the trade-offs. It's a proposal, built on the facts and the tested Java 25 examples in the [companion repository](https://github.com/wallaceespindola/post-quantum-cryptography-java), so there are no results from a live bank rollout in it.
 
 ## The model in one paragraph
 
@@ -31,7 +31,7 @@ The first is **harvest now, decrypt later**. An attacker who records a TLS sessi
 
 The second is **trust now, forge later**. Root CAs, HSM master keys, code-signing keys for mobile apps and ATMs, and signatures on archived contracts are expected to stay trustworthy for 10 to 25 years. Once RSA and ECDSA keys can be derived from public keys, those signatures can be forged.
 
-Both problems point at long-lived data and long-lived keys, and both are spread across the whole estate. That's why the first deliverable is an inventory, not a library upgrade.
+Both problems point at long-lived data and long-lived keys, and both are spread across the whole estate. So the first deliverable is an inventory of where that data and those keys sit, and library upgrades come after it.
 
 ## Where post-quantum cryptography lands in a bank
 
@@ -51,7 +51,7 @@ The colors already suggest an ordering. The blue boxes move with a JDK update an
 
 ## Step one: a crypto inventory you can trust
 
-An inventory that lives in a spreadsheet goes stale the week after the audit. I'd treat it the way most banks already treat software dependencies: generated from the systems themselves, stored centrally and exported in a standard format. For cryptography, that format is the CBOM in [CycloneDX](https://cyclonedx.org/), which lists algorithms, keys, certificates and protocols per component.
+An inventory that lives in a spreadsheet goes stale the week after the audit. I'd treat it the way many teams already treat software dependencies: generated from the systems themselves, stored centrally and exported in a standard format. For cryptography, that format is the CBOM in [CycloneDX](https://cyclonedx.org/), which lists algorithms, keys, certificates and protocols per component.
 
 A real inventory has many sources: keystores, TLS endpoints, JWT `alg` headers, `Cipher.getInstance` calls in source code (Semgrep or CodeQL rules), HSM key lists, certificate chains and vendor questionnaires. The JVM itself is the easiest place to start, because the Java Cryptography Architecture (JCA) can tell you what every installed provider offers and what every keystore holds.
 
@@ -116,13 +116,13 @@ public final class CryptoInventory {
 }
 ```
 
-Three design choices matter for governance, more than for the code itself.
+Three design choices in it exist for governance reasons.
 
-The `REVIEW` status is deliberate. Anything the classifier doesn't recognize goes to a human instead of being silently marked safe. In an inventory, a false "safe" is far more expensive than a false alarm.
+The `REVIEW` status is deliberate. Anything the classifier doesn't recognize goes to a human instead of being silently marked safe, because an inventory that wrongly reports a system as safe costs more than one that raises a false alarm.
 
-The `location` field (`provider/type` or `keystore-type:alias`) is what makes ownership possible. A finding without a location is only a count. With one, you can assign it to whoever owns that keystore.
+The `location` field (`provider/type` or `keystore-type:alias`) is what makes ownership possible: it lets you assign each finding to whoever owns that keystore, where a bare count would leave it with nobody.
 
-`SYMMETRIC` is its own bucket because AES and HMAC aren't broken by Shor's algorithm. Grover's algorithm only shrinks the margin, so AES-128 should move to AES-256, but that's a parameter change, not a migration. Keeping it apart stops symmetric keys from inflating the "vulnerable" count.
+`SYMMETRIC` is its own bucket because AES and HMAC aren't broken by Shor's algorithm. Grover's algorithm only shrinks the margin, so AES-128 should move to AES-256, which is a parameter change rather than a new algorithm. Keeping it apart stops symmetric keys from inflating the "vulnerable" count.
 
 The repo's JUnit tests pin this behavior: the provider scan finds both `RSA` (vulnerable) and `ML-KEM` (safe), and a PKCS12 keystore with a `legacy-rsa` alias and a `signing-mldsa` alias gets one finding of each status. Running `make run` on Corretto 25.0.5 (JDK providers only, since Bouncy Castle is passed per call and never registered) prints this summary line, among others:
 
@@ -138,9 +138,9 @@ A flat list of "RSA found in 400 places" doesn't help anyone decide what to do o
 
 The ordering I'd propose follows from it:
 
-1. **Long-lived confidentiality first:** customer PII and KYC records at rest (5 to 30 years), interbank and clearing links whose traffic can be recorded today.
-2. **Long-lived signatures and roots next:** internal PKI roots, ISO 20022 payment message signing, archive and audit log signatures, code signing for apps and ATMs.
-3. **Short-lived authentication last:** JWT and OAuth tokens between microservices that live for minutes have little value to a harvest-now attacker.
+1. Long-lived confidentiality first: customer PII and KYC records at rest (5 to 30 years), interbank and clearing links whose traffic can be recorded today.
+2. Long-lived signatures and roots next: internal PKI roots, ISO 20022 payment message signing, archive and audit log signatures, code signing for apps and ATMs.
+3. Short-lived authentication last: JWT and OAuth tokens between microservices that live for minutes have little value to a harvest-now attacker.
 
 ## Roles and responsibilities
 
@@ -161,7 +161,7 @@ The proposal uses five roles. The RACI matrix (Responsible, Accountable, Consult
 
 Look at the crypto owner column. It's the only role responsible for the inventory entry and the data classification of a specific system. That's on purpose: the people who know that a column holds mortgage documents, or that a queue carries payment instructions, are the system owners, not the security team. The governance board is accountable for the policy and the exceptions, which keeps one place where "yes, this system can keep RSA until 2029" gets decided and recorded.
 
-The board sits at the top for a reason that has little to do with engineering. Swiss supervisors, according to [EY's summary of FINMA Guidance 05/2026](https://www.ey.com/en_ch/insights/cybersecurity/finma-guidance-on-quantum-computing-risk), recommend a board-approved post-quantum roadmap by mid-2027. FINMA's own survey of 60 institutions, cited in the same summary, found that only 8% had one. Whatever your jurisdiction, a roadmap that the board has never seen is unlikely to survive a budget cycle.
+The board of directors sits at the top because supervisors are starting to ask for it. Swiss supervisors, according to [EY's summary of FINMA Guidance 05/2026](https://www.ey.com/en_ch/insights/cybersecurity/finma-guidance-on-quantum-computing-risk), recommend a board-approved post-quantum roadmap by mid-2027. FINMA's own survey of 60 institutions, cited in the same summary, found that only 8% had one. Whatever your jurisdiction, a roadmap that the board has never seen is unlikely to survive a budget cycle.
 
 ![Modern data center aisle with rows of white server cabinets](images/data-center.jpg)
 
@@ -169,15 +169,15 @@ The board sits at the top for a reason that has little to do with engineering. S
 
 ## Gates in the delivery pipeline
 
-An inventory tells you where you are. Gates keep you from sliding back while the migration runs for years. The idea is the same as a dependency vulnerability gate: cheap checks on every change, with a documented way out.
+While the migration runs for years, pipeline gates stop new RSA and ECC from creeping back in. They work like a dependency vulnerability gate: cheap checks on every change, with a documented way out.
 
 These are the gates I'd propose, from cheapest to most involved:
 
-- **No new RSA or ECC key without an exception:** a build or deployment check runs the keystore scan on every keystore and truststore shipped with a service. A new `QUANTUM_VULNERABLE` alias fails the build unless the service has an approved exception with an end date. Existing keys are tracked by the inventory, not blocked.
-- **No hard-coded algorithm names in new code:** a Semgrep or CodeQL rule flags new `Cipher.getInstance("RSA/...")`, `KeyPairGenerator.getInstance("EC")` and similar calls outside an approved crypto module. This is the crypto agility gate. Algorithms come from configuration or a policy service, so the next change doesn't need a code change.
-- **Minimum JDK build:** the platform image must be JDK 25 with the October 2026 CPU or later, so hybrid TLS is on by default. This is the cheapest gate and covers the most traffic.
-- **Version tag on ciphertexts and signatures:** new formats carry an algorithm identifier in a header, so data encrypted or signed today stays readable after the algorithm changes.
-- **Hybrid-only on known links:** for internal links where both ends are under the bank's control and known to support it, the connection allows only the hybrid group.
+- No new RSA or ECC key without an exception. A build or deployment check runs the keystore scan on every keystore and truststore shipped with a service. A new `QUANTUM_VULNERABLE` alias fails the build unless the service has an approved exception with an end date. Existing keys are tracked by the inventory, not blocked.
+- No hard-coded algorithm names in new code. A Semgrep or CodeQL rule flags new `Cipher.getInstance("RSA/...")`, `KeyPairGenerator.getInstance("EC")` and similar calls outside an approved crypto module. This is the crypto agility gate. Algorithms come from configuration or a policy service, so the next change doesn't need a code change.
+- A minimum JDK build. The platform image must be JDK 25 with the October 2026 CPU or later, so hybrid TLS is on by default. This is the cheapest gate and covers the most traffic.
+- A version tag on ciphertexts and signatures. New formats carry an algorithm identifier in a header, so data encrypted or signed today stays readable after the algorithm changes.
+- Hybrid-only on known links. For internal links where both ends are under the bank's control and known to support it, the connection allows only the hybrid group.
 
 The last gate needs the most care, because it trades availability for assurance. Here's the method from the repo that does it:
 
@@ -192,9 +192,9 @@ public static SSLParameters requireHybrid(SSLParameters params) {
 }
 ```
 
-The code is a few lines, and the policy decision behind it is much larger. `HybridTlsTest` in the repo runs a real local TLS 1.3 handshake against a server configured with `requireHybrid`. A client offering `X25519MLKEM768` connects, and a client offering only `x25519` is rejected with an `SSLException` (JSSE throws `SSLProtocolException`). That rejection is exactly what you want on a settlement link and exactly what you don't want on a public API with unknown clients.
+The code is a few lines, and the policy decision behind it is much larger. `HybridTlsTest` in the repo runs a real local TLS 1.3 handshake against a server configured with `requireHybrid`. A client offering `X25519MLKEM768` connects, and a client offering only `x25519` is rejected with an `SSLProtocolException`. On a settlement link between two known systems that rejection is the point, while on a public API with unknown clients it would lock customers out.
 
-So the governance rule is a question of scope. Hybrid preferred is the default everywhere, and it needs no change on a current JDK 25 build. Running `make run` shows the default order:
+The governance rule therefore depends on scope. Hybrid preferred is the default everywhere, and it needs no change on a current JDK 25 build. Running `make run` shows the default order:
 
 ```text
 TLS groups   [X25519MLKEM768, x25519, secp256r1, secp384r1, secp521r1, x448, ffdhe2048, ffdhe3072, ffdhe4096, ffdhe6144, ffdhe8192]
@@ -230,7 +230,7 @@ Dates differ by jurisdiction and some are still proposals, so the roadmap has to
 
 The milestones, with their status:
 
-- **NIST IR 8547:** the final version, published in October 2026, deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035, as summarized in the [CSA research note](https://labs.cloudsecurityalliance.org/research/csa-research-note-nist-ir8547-pqc-transition-20261030-csa-st/). Read the [primary text](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf) before you put those dates into a policy.
+- **NIST IR 8547:** the [final version](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf), published in October 2026, deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035.
 - **EU coordinated roadmap (June 2025):** in the [published roadmap](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography), member states start by the end of 2026, high-risk use cases (finance included) are done by the end of 2030, and as much as feasible by 2035.
 - **G7 Cyber Expert Group:** a [coordinated, non-binding roadmap](https://home.treasury.gov/system/files/136/G7-CEG-Quantum-Roadmap.pdf) for the financial sector in January 2026. Legal summaries describe 2035 as its planning horizon.
 - **FINMA (Switzerland):** Guidance 05/2026 of 9 July 2026, which, according to EY and [CMS](https://cms.law/en/che/legal-updates/finma-guidance-warns-swiss-financial-institutions-should-prepare-for-post-quantum-cyber-risks), recommends a board-approved roadmap by mid-2027.
@@ -239,7 +239,7 @@ The milestones, with their status:
 - **PCI DSS v4.0.1 requirement 12.3.3:** an annual review of the cipher suites and protocols in use, mandatory since 31 March 2025. If you process cards, you already owe an auditor part of the inventory.
 - **UK FCA:** a blog post, ["Act now to be resilient in a quantum future"](https://www.fca.org.uk/news/blogs/act-now-be-resilient-quantum-future), with no formal deadline.
 
-A common reading is "banks have until 2035". I'd push back on that. 2035 is a planning horizon. NIST deprecates after 2030, the Swiss recommendation is a roadmap by mid-2027, and harvest now, decrypt later makes long-lived data urgent today. A program that plans for 2035 and starts in 2033 won't make it.
+A common reading is "banks have until 2035". I'd push back on that. 2035 is a planning horizon. NIST deprecates after 2030, the Swiss recommendation is a roadmap by mid-2027, and harvest now, decrypt later makes long-lived data urgent today. With phases that take years each, as Figure 2 shows, the inventory work has to start well before the 2030 deprecation.
 
 ## What to measure
 
@@ -259,15 +259,15 @@ The TLS signal is the one I'd watch most closely, because it measures the migrat
 
 ## Trade-offs and where it doesn't pay off
 
-This model has costs, and some of them are big enough to change the plan.
+This model has costs, and a few of them can change the order or the scope of the program.
 
-- **Inventory effort:** a full CBOM across a bank takes months and needs every system owner to take part. Start with the long-lived data classes instead of trying to cover everything at once.
-- **Gate friction:** the "no new RSA key" gate will fail builds for teams that depend on partners still on RSA. Without a fast exception path, teams will turn the gate off. Measure exception turnaround time, not just exception count.
-- **Hybrid-only breaks things:** as the handshake test shows, a hybrid-only endpoint rejects peers that don't support ML-KEM. Keep it to links where both ends are known and tested.
-- **Size growth:** an ML-DSA-65 signature is 3,309 bytes against 256 bytes for RSA-2048, and an ML-DSA-65 public key encoded as X.509 is 1,974 bytes. That fits ISO 20022 XML, but database columns, Kafka message limits, HTTP header limits and fixed-length ISO 8583 card fields can break. Test sizes before you change a signing policy.
-- **HSMs lag software:** many bank use cases don't accept keys generated in software JCA. The PKI phase waits on HSM firmware with FIPS 140-3 validated ML-KEM and ML-DSA. Put PQC clauses in vendor contracts early, because that clock isn't yours.
-- **Older JDKs:** JDK 17.0.21 and 21.0.13 got ML-KEM and ML-DSA with the October 2026 CPU, but not hybrid TLS. Oracle's [roadmap for PQC in LTS releases](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) puts that in the first half of 2027, so services that need the TLS default now should move to JDK 25.
-- **Unfinished standards:** FN-DSA (FIPS 206) is still a draft, so it shouldn't appear in a production algorithm policy yet.
+- Inventory effort: a full CBOM across a bank takes months and needs every system owner to take part. Start with the long-lived data classes instead of trying to cover everything at once.
+- Gate friction: the "no new RSA key" gate will fail builds for teams that depend on partners still on RSA. Without a fast exception path, teams will turn the gate off. Measure exception turnaround time, not just exception count.
+- Hybrid-only breaks things: as the handshake test shows, a hybrid-only endpoint rejects peers that don't support ML-KEM. Keep it to links where both ends are known and tested.
+- Size growth: an ML-DSA-65 signature is 3,309 bytes against 256 bytes for RSA-2048, and an ML-DSA-65 public key encoded as X.509 is 1,974 bytes. That fits ISO 20022 XML, but database columns, Kafka message limits, HTTP header limits and fixed-length ISO 8583 card fields can break. Test sizes before you change a signing policy.
+- HSMs lag software: many bank use cases don't accept keys generated in software JCA. The PKI phase waits on HSM firmware with FIPS 140-3 validated ML-KEM and ML-DSA. Put PQC clauses in vendor contracts early, because that clock isn't yours.
+- Older JDKs: JDK 17.0.21 and 21.0.13 got ML-KEM and ML-DSA with the October 2026 CPU, but not hybrid TLS. Oracle's [roadmap for PQC in LTS releases](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) puts that in the first half of 2027, so services that need the TLS default now should move to JDK 25.
+- Unfinished standards: FN-DSA (FIPS 206) is still a draft, so it shouldn't appear in a production algorithm policy yet.
 
 There's also a case where the heavy process doesn't pay off: short-lived authentication between internal services. Tokens that live for minutes have little value to a harvest-now attacker, and the JOSE post-quantum algorithm identifiers are, as far as I can tell, still drafts. Inventory them, but don't build gates around them before the long-lived data is covered.
 

@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLProtocolException;
 import javax.net.ssl.SSLServerSocket;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManagerFactory;
@@ -35,8 +35,8 @@ class HybridTlsTest {
 
     @Test
     void hybridOnlyServerRejectsClassicalOnlyClient() {
-        // No shared key-exchange group: JSSE aborts the handshake (an SSLException subtype).
-        assertThrows(SSLException.class, () -> handshake(false));
+        // No shared key-exchange group: JSSE aborts with a fatal unexpected_message alert.
+        assertThrows(SSLProtocolException.class, () -> handshake(false));
     }
 
     /** Local TLS 1.3 server that allows only X25519MLKEM768; the client offers hybrid or only x25519. */

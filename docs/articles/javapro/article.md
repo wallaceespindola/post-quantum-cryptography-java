@@ -9,19 +9,13 @@
 
 **TL;DR:** JDK 25 ships ML-KEM, ML-DSA, HKDF and, since the October 2026 update, hybrid TLS, so most post-quantum work for a payment system is plain JCA. This walkthrough shows six small classes, the design choice behind each one and the JUnit test that pins it.
 
-## Abstract
-
-NIST finalized FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) in August 2024. This article follows them into tested Java 25 code for a bank: ML-KEM, a hybrid envelope, ML-DSA and SLH-DSA signatures, hybrid TLS 1.3 and a crypto inventory, each with its design choice, full listing and test.
-
----
-
 ## Introduction
 
-Payment systems rely on key exchange, long-term encryption and signatures, and a quantum computer would break the public-key part of all three. Traffic recorded today can be decrypted later, so this is already a problem.
+Payment systems rely on key exchange, long-term encryption and signatures, and a quantum computer would break the public-key part of all three. Traffic recorded today can be decrypted later.
 
-The Java side is smaller than most teams expect. JDK 24 added ML-KEM ([JEP 496](https://openjdk.org/jeps/496)) and ML-DSA ([JEP 497](https://openjdk.org/jeps/497)), JDK 25 finalized HKDF ([JEP 510](https://openjdk.org/jeps/510)), and hybrid TLS 1.3 key exchange ([JEP 527](https://openjdk.org/jeps/527)) came with JDK 27 and was backported to JDK 25 in the October 2026 Critical Patch Update.
+NIST finalized FIPS 203, 204 and 205 in August 2024, and the Java side is small. JDK 24 added ML-KEM ([JEP 496](https://openjdk.org/jeps/496)) and ML-DSA ([JEP 497](https://openjdk.org/jeps/497)), JDK 25 finalized HKDF ([JEP 510](https://openjdk.org/jeps/510)), and hybrid TLS 1.3 key exchange ([JEP 527](https://openjdk.org/jeps/527)) came with JDK 27 and was backported to JDK 25 in the October 2026 Critical Patch Update.
 
-This article is for the people who will read the diff. The code is in [post-quantum-cryptography-java](https://github.com/wallaceespindola/post-quantum-cryptography-java), and the sizes below come from `make run` on Corretto 25.0.5 with Bouncy Castle 1.87. Listings omit the package line and JDK imports; the rest is copied unchanged.
+The code is in [post-quantum-cryptography-java](https://github.com/wallaceespindola/post-quantum-cryptography-java), and the sizes below come from `make run` on Corretto 25.0.5 with Bouncy Castle 1.87. Listings omit the package line and JDK imports; the rest is copied unchanged.
 
 ![Component diagram of the six classes and the JDK 25 APIs they call: KEM, KDF, Cipher, Signature, SSLParameters and KeyStore, plus Bouncy Castle for SLH-DSA](diagrams/pqc-classes-apis.png)
 
@@ -31,10 +25,10 @@ This article is for the people who will read the diff. The code is in [post-quan
 
 Four decisions shape the project:
 
-- **Plain JCA first:** JDK algorithms are called with no provider argument, so a later provider swap is configuration, not a rewrite.
-- **Bouncy Castle only for the gap:** SLH-DSA, passed per call, never registered globally.
-- **KEM instead of RSA key wrap:** with RSA-OAEP you pick an AES key and wrap it. A KEM produces the secret and an encapsulation to send. Key-wrapping code changes shape.
-- **Hybrid where it's cheap:** the envelope and the TLS group combine X25519 with ML-KEM-768, so an attacker has to break both.
+- Plain JCA first: JDK algorithms are called with no provider argument, so a later provider swap is configuration, not a rewrite.
+- Bouncy Castle only for the gap: SLH-DSA, passed per call, never registered globally.
+- KEM instead of RSA key wrap: with RSA-OAEP you pick an AES key and wrap it. A KEM produces the secret and an encapsulation to send. Key-wrapping code changes shape.
+- Hybrid where it's cheap: the envelope and the TLS group combine X25519 with ML-KEM-768, so an attacker has to break both.
 
 ## ML-KEM: the smallest useful class
 
@@ -70,7 +64,7 @@ public final class MlKemKeyExchange {
 
 The parameter set is an argument, so the same code serves ML-KEM-512, 768 and 1024. With ML-KEM-768 the encoded public key is 1,206 bytes (1,184 raw), the encapsulation 1,088 bytes and the shared secret 32 bytes.
 
-The important behavior isn't visible here. ML-KEM uses implicit rejection: a tampered encapsulation doesn't make `decapsulate` throw, it returns a different secret. The failure only appears at the next authenticated step.
+ML-KEM uses implicit rejection: a tampered encapsulation doesn't make `decapsulate` throw, it returns a different secret. The failure only appears at the next authenticated step.
 
 ## The hybrid envelope
 
@@ -240,7 +234,7 @@ public final class ArchiveSigner {
 }
 ```
 
-`BC` is a private provider instance passed to each `getInstance` call. `Security.addProvider` would save a line, and it would also add a second ML-KEM and ML-DSA implementation to the whole JVM, where provider order decides who gets which. Per call, the blast radius is one class.
+`BC` is a private provider instance passed to each `getInstance` call. `Security.addProvider` appends Bouncy Castle at the lowest priority, so it mostly fills gaps; the common shortcut `Security.insertProviderAt(bc, 1)` makes it first for every ML-KEM and ML-DSA lookup in the JVM. Passing it per call keeps it inside one class.
 
 ![Close-up of a blue circuit board with chips and traces](images/circuit-board.jpg)
 
@@ -286,7 +280,7 @@ public final class HybridTls {
 
 On Corretto 25.0.5, `defaultNamedGroups()` lists `X25519MLKEM768` first, then `x25519` and the classical groups. A peer without ML-KEM falls back to `x25519`. That fallback is why I wouldn't call `requireHybrid` everywhere: on a public endpoint, any peer without ML-KEM can't connect.
 
-Between the bank's own services, or with a partner that confirmed support, pinning is reasonable: a downgrade fails loudly. The `jdk.tls.namedGroups` property does it without code. JEP 527 covers key exchange only; certificates stay RSA or ECDSA.
+Between the bank's own services, or with a partner that confirmed support, pinning is reasonable: a downgrade fails loudly. The `jdk.tls.namedGroups` property does it without code, but it is JVM-wide, so use it only on services whose every peer is known. JEP 527 covers key exchange only; certificates stay RSA or ECDSA.
 
 ## Crypto inventory of a JVM
 
@@ -418,7 +412,7 @@ The handshake tests run real TLS 1.3 on a local port against a server that allow
     }
 ```
 
-With no shared group, JSSE aborts and the client gets an `SSLProtocolException`, asserted as `SSLException`. The timeout on `accepted.get` keeps a stuck server from hanging the build.
+With no shared group, JSSE aborts and the client gets an `SSLProtocolException`, which the test asserts directly. The timeout on `accepted.get` keeps a stuck server from hanging the build.
 
 ![Sequence diagram of HybridTlsTest: a server restricted to X25519MLKEM768 completes a handshake with a hybrid client and rejects an x25519-only client](diagrams/hybrid-tls-test-sequence.png)
 
@@ -461,7 +455,7 @@ JaCoCo 0.8.16 fails `mvn verify` below 80% line coverage.
 
 ## Conclusion
 
-On JDK 25, post-quantum cryptography for payments is mostly plain JCA. What deserves review is around the calls: the KEM shape, the HKDF info, the AAD, the provider scope and where to pin a TLS group. Most have a test that fails if someone changes them; the provider scope still relies on review.
+On JDK 25, post-quantum cryptography for payments is mostly plain JCA. Review the code around the calls: the KEM shape, the HKDF info, the AAD, the provider scope and where to pin a TLS group. Most have a test that fails if someone changes them; the provider scope still relies on review.
 
 Which would your team's review catch first: a missing AAD, a globally registered provider or a pinned TLS group on a public endpoint?
 

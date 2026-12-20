@@ -2,8 +2,8 @@
 title: "Your JVM went post-quantum. Your bank's data didn't."
 platform: HackerNoon
 author: Wallace Espindola
-description: "A routine JDK 25 patch made hybrid post-quantum TLS the default. That's the easy part. Recorded traffic, stored data, signatures, PKI and HSMs are still exposed."
-tldr: "A routine October 2026 patch made JDK 25 offer hybrid post-quantum TLS first, with zero code changes. Nice. It covers live traffic between patched endpoints and little else: recorded traffic, stored data, long-lived signatures, PKI and HSMs are still on your plate."
+description: "A routine JDK 25 patch made hybrid post-quantum TLS the default. That's the easy part. Recorded traffic, stored data, signatures, PKI and HSMs remain exposed."
+tldr: "A routine October 2026 patch made JDK 25 offer hybrid post-quantum TLS first, with zero code changes. It covers live traffic between patched endpoints and little else: recorded traffic, stored data, long-lived signatures, PKI and HSMs are still on your plate."
 tags: [post-quantum-cryptography, java, cybersecurity, cryptography, fintech, banking, tls, software-architecture]
 category: Cybersecurity
 original: yes
@@ -16,24 +16,22 @@ original: yes
 
 Wallace Espindola, Solution Architect · [GitHub](https://github.com/wallaceespindola/) · [LinkedIn](https://www.linkedin.com/in/wallaceespindola/)
 
-**TL;DR:** A routine October 2026 patch made JDK 25 offer hybrid post-quantum TLS first, with zero code changes. Nice. It covers live traffic between patched endpoints and little else: recorded traffic, stored data, long-lived signatures, PKI and HSMs are still on your plate.
+**TL;DR:** A routine October 2026 patch made JDK 25 offer hybrid post-quantum TLS first, with zero code changes. It covers live traffic between patched endpoints and little else: recorded traffic, stored data, long-lived signatures, PKI and HSMs are still on your plate.
 
-I was building the examples for my [post-quantum-cryptography-java](https://github.com/wallaceespindola/post-quantum-cryptography-java) repo, a bunch of Java 25 classes and tests about post-quantum crypto for banks. I'd just bumped my machine to Corretto 25.0.5, the October 2026 Critical Patch Update. I ran `make run` to grab some numbers for an article.
-
-Buried in the output, trimmed to the two lines that matter:
+Run `make run` in the [post-quantum-cryptography-java](https://github.com/wallaceespindola/post-quantum-cryptography-java) repo, a set of Java 25 classes and tests about post-quantum crypto for banks, on Corretto 25.0.5 (the October 2026 Critical Patch Update). Buried in the output, trimmed to the two lines that matter:
 
 ```text
 TLS groups   [X25519MLKEM768, x25519, secp256r1, secp384r1, secp521r1, x448, ffdhe2048, ffdhe3072, ffdhe4096, ffdhe6144, ffdhe8192]
 Hybrid first true
 ```
 
-That first entry is `X25519MLKEM768`: classical X25519 glued to the post-quantum ML-KEM-768. It's now the first thing my JVM offers, by default, in a TLS 1.3 handshake.
+That first entry is `X25519MLKEM768`: classical X25519 glued to the post-quantum ML-KEM-768. It's now the first thing a patched JDK 25 offers, by default, in a TLS 1.3 handshake.
 
-No code change, no flag. I ran an update the way I'd update a browser. [JEP 527](https://openjdk.org/jeps/527) shipped hybrid key exchange in JDK 27 in September, and the October update brought it back to JDK 25, [as Oracle had announced](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases).
+No code change, no flag, just the update you'd apply anyway. [JEP 527](https://openjdk.org/jeps/527) shipped hybrid key exchange in JDK 27 in September, and the October update brought it back to JDK 25, [as Oracle had announced](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases).
 
-My first reaction was relief. The second one stuck around longer. TLS was the easy part, it happened quietly, and quiet wins get oversold in status meetings.
+TLS was the easy part. It happened quietly, and quiet wins get oversold in status meetings.
 
-To be clear, this is an opinion piece built on the repo's code and its measured output. No bank got hacked in the making of this article.
+This is an opinion piece built on the repo's code and its measured output.
 
 ## Three lines of code, zero lines of migration
 
@@ -47,7 +45,7 @@ Here's the method that printed that first line, straight from `HybridTls.java`:
     }
 ```
 
-Spot the post-quantum API. You can't, because there isn't one. It just asks JSSE, the JDK's TLS stack, what it would offer by default. The answer changed under my feet between two patch levels.
+There's no post-quantum API in it. It just asks JSSE, the JDK's TLS stack, what it would offer by default, and the answer changed between two patch levels.
 
 Every Spring Boot service on embedded Tomcat that uses JSSE inherits that same list. (Running Netty with native OpenSSL or BoringSSL? Then the native library decides, so go check your own stack.)
 
@@ -55,7 +53,7 @@ Why care? Harvest now, decrypt later. Someone records your encrypted traffic tod
 
 > For traffic between two up-to-date JVMs, that recording just became a very large, very boring file.
 
-And it shipped in a patch banks apply anyway, so nobody wrote a ticket or planned a migration sprint. Honestly, it's the best migration news Java has had in years.
+And it shipped in a patch banks apply anyway, so nobody wrote a ticket or planned a migration sprint.
 
 ## The scoreboard nobody puts on the slide
 
@@ -67,7 +65,7 @@ So here's the real scoreboard:
 
 ![Diagram of what the October 2026 JDK 25 patch covered: new TLS 1.3 sessions between patched JSSE endpoints are covered, while traffic recorded before the patch, data at rest in databases, backups and queues, RSA and ECDSA signatures and certificates, PKI roots and HSM keys, and TLS on JDK 17 and 21 are not covered](diagrams/patch-scoreboard.png)
 
-One green box. Five red ones. Let's walk the red ones.
+One box is green and five are red. Here are the red ones.
 
 **Traffic someone already recorded.** A hybrid handshake protects sessions from today on. Anything captured last year with plain X25519 or RSA key exchange is still sitting on someone's disk, and no JDK update can reach into it. The clock started before the fix:
 
@@ -75,9 +73,9 @@ One green box. Five red ones. Let's walk the red ones.
 
 Mosca's inequality is the cleanest way to think about it. X is how many years the data must stay secret, Y is how many years your migration takes, and Z is how many years until a quantum computer can break it. If X + Y > Z, you're already late.
 
-Nobody knows Z. So plug in a 25-year mortgage file, a 7-year migration and, purely for argument's sake, a quantum computer nine years out. Thirty-two is not less than nine. Math is rude like that.
+Nobody knows Z. So plug in a 25-year mortgage file, a 7-year migration and, purely for argument's sake, a quantum computer nine years out. Thirty-two is not less than nine.
 
-**Data at rest.** TLS protects the wire, not the warehouse. KYC records, mortgage files and trade data that banks keep for years, often decades, live in databases, backups and message queues. Their keys are often wrapped under RSA or derived with ECDH.
+**Data at rest.** TLS protects the wire, not the warehouse. KYC records, mortgage files and trade data that banks keep for years, often decades, live in databases, backups and message queues. In many estates their keys are wrapped under RSA or derived with ECDH.
 
 A stolen backup is the same harvest with fewer steps. The JVM's default TLS groups don't change a single byte of it.
 
@@ -108,17 +106,15 @@ Where does that hurt?
 - JWTs in HTTP headers start bumping into header limits.
 - Database columns sized for a 256-byte RSA signature overflow.
 
-None of that is a Java problem, so no Java patch will fix it.
-
-Then there's the hardware. Bank keys for PKI roots, card issuing and payment signing often live in HSMs, and HSMs move at HSM speed. You can generate an ML-DSA key in a few lines of JCA. For many bank use cases, a key born in software is a non-starter.
+Then there's the hardware. Bank keys for PKI roots, card issuing and payment signing often live in HSMs, and HSM support lags the JDK. You can generate an ML-DSA key in a few lines of JCA. For many bank use cases, a key born in software is a non-starter.
 
 Until the HSM firmware supports ML-KEM and ML-DSA with FIPS 140-3 validation, the signing side waits on a vendor, a procurement cycle and a key ceremony. Root CAs and card issuer keys that live 10 to 25 years are where I'd start planning.
 
-One more data point from the repo: a small inventory class scans the JVM's security providers. After the patch, my JVM still offers 12 quantum-vulnerable key-pair and KEM algorithms, as it should. What matters is which ones your code and keystores actually use.
+One more data point from the repo: a small inventory class scans the JVM's security providers. After the patch, the JVM used for the examples still offers 12 quantum-vulnerable key-pair and KEM algorithms, as it should. What matters is which ones your code and keystores actually use.
 
 ## When the patch really is enough
 
-My beef is with complacency. The patch itself is fine, and in some setups the quiet win is most of the story. Here's my honest cheat sheet:
+The patch itself is fine, and in some setups the quiet win is most of the story. Here's my cheat sheet:
 
 | Your situation | Does the October patch cover you? | What I'd do |
 |---|---|---|
@@ -126,9 +122,9 @@ My beef is with complacency. The patch itself is fine, and in some setups the qu
 | Bank-to-bank link, you control both ends | Only if both ends speak the hybrid group | Pin `X25519MLKEM768`. The repo's `HybridTlsTest` shows a hybrid-only server accepting a hybrid client and rejecting an x25519-only one with an `SSLProtocolException`. |
 | Public endpoint, unknown clients | Partly, peers without hybrid support fall back to classical groups like x25519 | Don't pin. Pinning here is a self-inflicted outage. |
 | Old firewalls, load balancers or TLS-inspecting proxies in the path | Maybe not | The hybrid key share makes the ClientHello bigger (the ML-KEM-768 public key alone is 1,184 bytes raw). Test your real network path. |
-| Estate still on JDK 17 or 21 | Not for TLS | The October update gave you ML-KEM and ML-DSA (17.0.21 and 21.0.13), but hybrid TLS is on [Oracle's roadmap](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) for the first half of 2027. Move to 25 and you get it today. Until then, my opening scene hasn't happened for you. |
+| Estate still on JDK 17 or 21 | Not for TLS | The October update gave you ML-KEM and ML-DSA (17.0.21 and 21.0.13), but hybrid TLS is on [Oracle's roadmap](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) for the first half of 2027. Move to 25 and you get it today. Until then, the output at the top of this piece isn't yours. |
 
-## The boring checklist that actually matters
+## The boring checklist
 
 Take the free win, then do the unglamorous part. In order:
 
@@ -141,7 +137,7 @@ Take the free win, then do the unglamorous part. In order:
 
 ## Wrapping up
 
-My JVM went post-quantum in a routine patch, no code change, no ticket. That's genuinely great.
+A patched JDK 25 went post-quantum in a routine update, no code change, no ticket. That's a real win.
 
 It also covers the smallest slice of a bank's problem: live traffic between two updated endpoints. Recorded traffic, stored data, decade-long signatures, PKI roots and HSMs are exactly where they were before the patch. A quiet default makes that very easy to forget. So treat the patch as item one on the list and keep going.
 

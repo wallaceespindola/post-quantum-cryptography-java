@@ -11,7 +11,7 @@ tags: java, security, cryptography, tutorial
 
 Most Java services in a bank use RSA or elliptic curves somewhere: TLS between services, signed payment messages, encrypted records in a database. A large enough quantum computer breaks all of those, and none exists today. The problem is the data. Traffic and backups recorded now can be decrypted later, which is why "harvest now, decrypt later" keeps showing up in regulator guidance on quantum risk.
 
-The good news is that the platform caught up. JDK 24 added ML-KEM and ML-DSA (the NIST standards FIPS 203 and FIPS 204), JDK 25 finalized the KDF API, and hybrid TLS key exchange landed in JDK 27 and was backported to JDK 25 with the October 2026 CPU. For most of it you don't need a new library. You need to know which `getInstance` strings to call and what comes back.
+The platform has caught up. JDK 24 added ML-KEM and ML-DSA (the NIST standards FIPS 203 and FIPS 204), JDK 25 finalized the KDF API, and hybrid TLS key exchange landed in JDK 27 and was backported to JDK 25 with the October 2026 CPU. For most of it you don't need a new library. You need to know which `getInstance` strings to call and what comes back.
 
 Everything below lives in [post-quantum-cryptography-java on GitHub](https://github.com/wallaceespindola/post-quantum-cryptography-java). This article covers the hands-on part: the JCA calls that matter, the sizes they produce and the tests that keep them honest. It doesn't cover migration planning, HSMs or regulator timelines.
 
@@ -50,7 +50,7 @@ What you get without adding a dependency:
 - **KDF API with HKDF** ([JEP 510](https://openjdk.org/jeps/510), final in JDK 25): `KDF.getInstance("HKDF-SHA256")`.
 - **Hybrid TLS 1.3 key exchange** ([JEP 527](https://openjdk.org/jeps/527), JDK 27, backported to JDK 25 with the October 2026 CPU): `X25519MLKEM768` is first in the default named groups.
 
-Two things are missing. SLH-DSA (the hash-based signature standard, FIPS 205) isn't in the JDK, so the repo's `ArchiveSigner` uses Bouncy Castle for it. And JEP 527 covers key exchange only, so ML-DSA certificates for TLS authentication aren't part of it. If you're still on JDK 17 or 21, the October 2026 CPU (17.0.21 and 21.0.13) added ML-KEM and ML-DSA there too, but not the KDF API or hybrid TLS, which [Oracle's roadmap](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) puts in the first half of 2027. The code here needs Java 25.
+Two things are missing. SLH-DSA (the hash-based signature standard, FIPS 205) isn't in the JDK, so the repo's `ArchiveSigner` uses Bouncy Castle for it. And JEP 527 covers key exchange only, so ML-DSA certificates for TLS authentication aren't part of it. If you're still on JDK 17 or 21, the October 2026 CPU (17.0.21 and 21.0.13) added ML-KEM and ML-DSA there too, but not the KDF API. Hybrid TLS for those releases is on [Oracle's roadmap](https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases) for the first half of 2027. The code here needs Java 25.
 
 ## ML-KEM: you get a shared secret, not a ciphertext
 
@@ -76,7 +76,7 @@ public static SecretKey decapsulate(PrivateKey own, byte[] encapsulation) throws
 
 You pick the parameter set with `NamedParameterSpec.ML_KEM_768`. With ML-KEM-768 the encapsulation is 1,088 bytes and the secret is 32 bytes. The public key is 1,184 bytes raw, and `getEncoded()` returns 1,206 because the X.509 encoding adds a header. Keep that difference in mind when you size a database column.
 
-The behavior worth knowing early is what happens with a corrupted encapsulation. ML-KEM uses implicit rejection: `decapsulate()` doesn't throw, it hands you a different secret. This test from `MlKemKeyExchangeTest` pins it (trimmed to the interesting lines):
+Watch what happens with a corrupted encapsulation. ML-KEM uses implicit rejection: `decapsulate()` doesn't throw, it hands you a different secret. This test from `MlKemKeyExchangeTest` pins it (trimmed to the interesting lines):
 
 ```java
 byte[] tampered = sent.encapsulation().clone();
@@ -128,13 +128,13 @@ static SecretKey combine(SecretKey classical, SecretKey pq, byte[] ecdhEnc, byte
 }
 ```
 
-A few details carry the design. `KEM.getInstance("DHKEM")` gives you X25519 through the same KEM API as ML-KEM, so both halves have the same shape: encapsulate, get a secret and bytes to send. The HKDF builder from JEP 510 takes both secrets as input keying material, and the `info` parameter binds both encapsulations and a version label into the derived key. Change any of them and you get a different AES-256 key. The AAD (`"payments-v1"` in the tests) is authenticated but not encrypted.
+Some details to notice. `KEM.getInstance("DHKEM")` gives you X25519 through the same KEM API as ML-KEM, so both halves have the same shape: encapsulate, get a secret and bytes to send. The HKDF builder from JEP 510 takes both secrets as input keying material, and the `info` parameter binds both encapsulations and a version label into the derived key. Change any of them and you get a different AES-256 key. The AAD (`"payments-v1"` in the tests) is authenticated but not encrypted.
 
 The cost on the wire is 1,148 bytes per message: 32 for the X25519 encapsulation, 1,088 for ML-KEM, a 12-byte IV and the 16-byte GCM tag. That's fine for a payment record and worth knowing before you put it on a Kafka topic with tight message limits.
 
-`HybridEnvelopeTest` checks four things: a round trip works, a wrong AAD is rejected, a tampered ML-KEM half breaks decryption, and another recipient can't open the envelope. The last three all end in `AEADBadTagException`. That's where the implicit rejection from the previous section finally surfaces.
+`HybridEnvelopeTest` checks four things: a round trip works, a wrong AAD is rejected, a tampered ML-KEM half breaks decryption, and another recipient can't open the envelope. The last three all end in `AEADBadTagException`, which is how the implicit rejection from the previous section shows up.
 
-This is a teaching combiner, and the class says so in its Javadoc. For production, use a reviewed construction such as HPKE with a hybrid KEM. Inventing your own combiner is a hard no.
+This is a teaching combiner, and the class says so in its Javadoc. Don't ship a home-made combiner, this one included. For production, use a reviewed construction such as HPKE with a hybrid KEM.
 
 ![Bright server room with rows of network cabinets under overhead cable trays](images/server-room.jpg)
 
@@ -162,7 +162,7 @@ public static boolean verify(PublicKey key, byte[] message, byte[] signature) th
 
 If you've written ECDSA code, the only change is the algorithm name and `NamedParameterSpec.ML_DSA_65` at key generation. The demo signs a small ISO 20022 pacs.008 fragment with it.
 
-The code is easy, and the sizes are where your planning goes. An ML-DSA-65 signature is 3,309 bytes, and the encoded public key is 1,974 bytes (1,952 raw). For comparison, ECDSA P-256 is about 72 bytes in DER and RSA-2048 256 bytes. A signature column sized for ECDSA, a JWT that travels in an HTTP header or a message broker with a strict size limit will all notice.
+The code is short. The sizes need planning. An ML-DSA-65 signature is 3,309 bytes, and the encoded public key is 1,974 bytes (1,952 raw). For comparison, ECDSA P-256 is about 72 bytes in DER and RSA-2048 256 bytes. A signature column sized for ECDSA, a JWT that travels in an HTTP header or a message broker with a strict size limit will all notice.
 
 For documents that must stay verifiable for decades (contracts, audit logs), the repo's `ArchiveSigner` uses SLH-DSA-SHA2-128s from Bouncy Castle. Its signatures are 7,856 bytes and signing is slow, but its security rests only on hash functions.
 
@@ -197,7 +197,7 @@ java -Djdk.tls.namedGroups=X25519MLKEM768,x25519 -jar settlement-service.jar
 
 That one keeps x25519 as a fallback. Leave it out and peers without ML-KEM can't connect at all.
 
-`HybridTlsTest` doesn't trust the API alone, it runs a real local TLS 1.3 handshake. A server that allows only `X25519MLKEM768` accepts a client that offers it, and rejects a client that offers only x25519. In the rejection case JSSE throws `SSLProtocolException`, which is a subtype of `SSLException`, so the test asserts on `SSLException`.
+`HybridTlsTest` runs a real local TLS 1.3 handshake to check this. A server that allows only `X25519MLKEM768` accepts a client that offers it, and rejects a client that offers only x25519. In the rejection case JSSE throws `SSLProtocolException` (fatal alert `unexpected_message`), and the test asserts exactly that exception.
 
 ## Gotchas worth knowing before you ship
 

@@ -143,6 +143,9 @@ Note: estimates use different hardware assumptions and are not directly comparab
 | ML-KEM, ML-DSA and hybrid TLS in JDK 11 and 8 | Oracle roadmap: H2 2027 | ✅ roadmap |
 | SLH-DSA                                                                                            | Not in JDK; use Bouncy Castle                                                                                                                                                                                      | ✅ (absent from provider list) |
 | ML-DSA certificates in JSSE TLS authentication                                                     | Not covered by JEP 527 (key exchange only)                                                                                                                                                                         | ✅                             |
+| Defaults when no parameter set is given | Plain `"ML-KEM"` generates ML-KEM-768; plain `"ML-DSA"` generates ML-DSA-65 | ✅ ran on 25.0.5 |
+| PKCS#8 private-key encoding | Selected with the security properties `jdk.mlkem.pkcs8.encoding` and `jdk.mldsa.pkcs8.encoding` | ✅ ran on 25.0.5 |
+| Hybrid-only server, classical-only client | Handshake fails on the client with `SSLProtocolException` ("Received fatal alert: unexpected_message"); pinned by `HybridTlsTest` | ✅ ran on 25.0.5 |
 | **Bouncy Castle** 1.79+                                                                            | ML-KEM, ML-DSA, SLH-DSA since 1.79 (Nov 2024). 1.84 (May 2026): ML-KEM via KEM API on Java 17. 1.85: more PQC signatures, KEM-based CMS. **1.87 (11 Nov 2026)**: security release, 12 CVEs fixed. LTS line 2.73.13 | ⚠️ check release notes         |
 
 Article point: JEP 527 needs **zero code change**. Upgrading to a current JDK 25 build protects TLS traffic

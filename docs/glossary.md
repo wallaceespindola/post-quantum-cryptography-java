@@ -99,6 +99,7 @@ Alphabetical. Source of truth for facts: [context.md](context.md).
 | PCI | Payment Card Industry | PCI DSS requirement 12.3.3 |
 | PDF | Portable Document Format | The Speaker Deck upload |
 | PII | Personally identifiable information | Customer data encrypted with the hybrid envelope |
+| PKCS | Public-Key Cryptography Standards | PKCS#1 RSA encoding, PKCS#8 private keys |
 | PKCS12 | Public-Key Cryptography Standards #12 | Keystore format built by `TestKeyStores` with keytool |
 | PKI | Public key infrastructure | CAs, certificates and keys; the slow part of the migration |
 | PNG | Portable Network Graphics | Rendered diagrams and banners |
