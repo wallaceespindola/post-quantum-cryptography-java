@@ -53,11 +53,41 @@ Speaker Deck takes PDF only. Sign in at [speakerdeck.com](https://speakerdeck.co
 **Description:**
 
 ```text
-Banks, insurers and payment processors don't need a quantum computer to exist to have a quantum problem: traffic and backups recorded today can be decrypted later, and signatures that must hold for decades can be forged later. This talk looks at what Java 25 already does about it and what is still left to the bank.
+Banks, insurers and payment processors have a quantum problem before any quantum computer exists: traffic and backups recorded today can be decrypted later, and signatures that must hold for decades can be forged later. NIST finalized the post-quantum standards in 2024, and Java 25 now ships them.
 
-It covers harvest now, decrypt later and Mosca's inequality with real bank data lifetimes, the final NIST standards (ML-KEM, ML-DSA, SLH-DSA) and the regulator timeline to 2035, then tested Java 25 code: ML-KEM in plain JCA, a hybrid X25519 + ML-KEM envelope with HKDF, ML-DSA signatures on ISO 20022 payment messages, hybrid TLS 1.3 that is on by default since the October 2026 JDK 25 patch, and a crypto inventory as the first migration step.
+This talk shows what Java 25 already does for a financial institution and what is still left to the bank, with tested Java 25 code for every step.
 
-Code and examples: https://github.com/wallaceespindola/post-quantum-cryptography-java
+What the talk covers:
+- Harvest now, decrypt later and Mosca's inequality with real bank data lifetimes
+- What quantum computers break (RSA, ECC) and what survives (AES-256, SHA-2)
+- The final NIST standards: ML-KEM, ML-DSA, SLH-DSA, and the regulator timeline to 2035
+- ML-KEM key exchange in plain JCA, in four calls
+- A hybrid X25519 + ML-KEM envelope with HKDF: break both or read nothing
+- ML-DSA signatures on ISO 20022 payment messages, and why signature sizes matter
+- Hybrid TLS 1.3 by default since the October 2026 JDK 25 patch, with a real handshake test
+- A crypto inventory as the first migration step, where PQC lands in a bank and the pitfalls to plan for
+- A migration playbook
+
+Code and examples:
+https://github.com/wallaceespindola/post-quantum-cryptography-java
+
+Related articles:
+- LinkedIn Pulse: Hybrid or pure post-quantum? My choices for a bank's Java estate
+  https://www.linkedin.com/pulse/hybrid-pure-post-quantum-my-choices-banks-java-estate-espindola-mw87e/
+- Medium: Is your bank already late for a computer that doesn't exist?
+  https://medium.com/@wallaceespindola/is-your-bank-already-late-for-a-computer-that-doesnt-exist-74e434bcc887
+- Substack: Is your JVM post-quantum yet? Two questions to ask after every patch
+  https://wallaceespindola.substack.com/p/is-your-jvm-post-quantum-yet-two
+- Hashnode: Post-quantum cryptography in Java 25, explained with tests
+  https://wallaceespindola.hashnode.dev/post-quantum-cryptography-in-java-25-explained-with-tests
+
+Speaker: Wallace Espindola, Solution Architect
+Email: wallace.espindola@gmail.com
+LinkedIn: https://www.linkedin.com/in/wallaceespindola/
+GitHub: https://github.com/wallaceespindola/
+More talks (Sessionize): https://sessionize.com/wallace-espindola/
+All links: https://linktr.ee/wallace.espindola
+Support my work: https://www.buymeacoffee.com/wallace.espindola
 ```
 
 ## Marp alternative (HTML / PDF)
