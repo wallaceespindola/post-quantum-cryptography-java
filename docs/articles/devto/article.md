@@ -224,12 +224,10 @@ Which JDK build are your production services on today, and have you checked what
 
 **Examples repository:** every example in this article (the Java 25 code, the JUnit tests, the diagrams and the research notes) is in <https://github.com/wallaceespindola/post-quantum-cryptography-java>.
 
-Need more tech insights?<br>
-Check out my GitHub, LinkedIn, and Speaker Deck.<br>
-Happy coding!
+Need more tech insights? Check out my GitHub, LinkedIn, and Speaker Deck. Happy coding!
 
 Wallace Espindola, Solution Architect
 
-GitHub: <https://github.com/wallaceespindola/><br>
-LinkedIn: <https://www.linkedin.com/in/wallaceespindola/><br>
-Speaker Deck: <https://speakerdeck.com/wallacese>
+- GitHub: <https://github.com/wallaceespindola/>
+- LinkedIn: <https://www.linkedin.com/in/wallaceespindola/>
+- Speaker Deck: <https://speakerdeck.com/wallacese>

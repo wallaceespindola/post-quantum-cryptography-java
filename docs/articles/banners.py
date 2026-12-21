@@ -35,7 +35,7 @@ BANNERS = {
     "readme": ("docs/images/banner.png", (1280, 400), "teal", "Quantum-safe Java", 3),
     # Dev.to's proxy serves covers at 1000x420; upload 2x so it downscales from a crisp source.
     "devto": ("docs/articles/devto/banner.png", (2000, 840), "azure", "Quantum-safe Java", 11),
-    "dzone": ("docs/articles/dzone/banner.jpg", (1200, 628), "steel", "Govern the migration", 12),
+    "dzone": ("docs/articles/dzone/banner.jpg", (1200, 628), "steel", "Layer by layer", 12),
     "medium": ("docs/articles/medium/banner.png", (1200, 627), "violet", "Already late?", 13),
     "linkedin": ("docs/articles/linkedin/banner.png", (1920, 1080), "ice", "Hybrid by design", 14),
     "substack": ("docs/articles/substack/banner.png", (1200, 630), "amber", "Check your JVM", 15),
