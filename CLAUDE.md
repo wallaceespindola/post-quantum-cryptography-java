@@ -15,7 +15,7 @@ Source of truth for facts: `docs/context.md` (validation markers: verified, seco
 
 - `src/main/java/com/wallaceespindola/pqc/`: `MlKemKeyExchange`, `HybridEnvelope`, `PaymentSigner`, `ArchiveSigner`,
   `HybridTls`, `CryptoInventory`, `Demo`. Plain JCA; Bouncy Castle only for SLH-DSA, passed per call.
-- `src/test/java/...`: JUnit 5 tests. `TestKeyStores` builds PKCS12 stores with the JDK's keytool (no key material
+- `src/test/java/...`: JUnit 6 tests. `TestKeyStores` builds PKCS12 stores with the JDK's keytool (no key material
   in git). `HybridTlsTest` runs a real local TLS 1.3 handshake.
 - `docs/context.md`, `docs/glossary.md`: research notes and glossary.
 - `docs/diagrams/`: canonical shared diagram sources (`.puml`, `.mmd`) with PNGs.

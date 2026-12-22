@@ -71,7 +71,7 @@ Java 25 code, JUnit tests and research notes behind every technical claim.
 
 Java 25 (JCA: KEM, KDF/HKDF, Signature, SSLParameters, KeyStore), JEP 496, 497, 510 and 527, ML-KEM (FIPS 203),
 ML-DSA (FIPS 204), SLH-DSA (FIPS 205) via Bouncy Castle, TLS 1.3 hybrid key exchange (X25519MLKEM768), HSMs and
-internal PKI, JUnit 5.
+internal PKI, JUnit 6.
 
 ## 9. Case studies and use cases
 

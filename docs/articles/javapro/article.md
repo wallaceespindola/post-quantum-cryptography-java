@@ -353,7 +353,7 @@ public final class CryptoInventory {
 
 ## Test mapping
 
-`make test` runs 19 JUnit 5 tests with 99% line coverage against a JaCoCo gate at 80%:
+`make test` runs 19 JUnit 6 tests with 99% line coverage against a JaCoCo gate at 80%:
 
 | Property | Test |
 |----------|------|
@@ -431,7 +431,7 @@ The `pom.xml` targets Java 25 with one runtime dependency (trimmed):
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <bouncycastle.version>1.87</bouncycastle.version>
-        <junit.version>5.14.5</junit.version>
+        <junit.version>6.1.3</junit.version>
     </properties>
     <dependencies>
         <!-- Only for SLH-DSA (FIPS 205), which the JDK does not ship. Everything else is plain JCA. -->

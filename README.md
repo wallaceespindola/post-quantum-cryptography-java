@@ -83,7 +83,7 @@ hybrid KEM.
 | Path | Contents |
 |------|----------|
 | `src/main/java/com/wallaceespindola/pqc/` | The examples |
-| `src/test/java/com/wallaceespindola/pqc/` | JUnit 5 tests, including the TLS handshake test |
+| `src/test/java/com/wallaceespindola/pqc/` | JUnit 6 tests, including the TLS handshake test |
 | `docs/context.md`, `docs/glossary.md` | Research notes and glossary |
 | `docs/diagrams/` | Shared diagram sources and PNGs |
 | `docs/articles/` | Platform articles, banners and their diagrams |
