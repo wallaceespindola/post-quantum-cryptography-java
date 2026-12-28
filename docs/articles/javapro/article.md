@@ -2,26 +2,26 @@
 
 # FIPS 203 to tested Java: quantum-safe payments on JDK 25
 
+**TL;DR:** Post-quantum cryptography in Java is now mostly plain JCA: JDK 25 ships ML-KEM, ML-DSA, HKDF and, since the October 2026 update, hybrid TLS. This walkthrough shows six small classes, the design choice behind each one and the JUnit test that pins it.
+
 **By Wallace Espindola, Solution Architect**<br>
 <wallace.espindola@gmail.com> | [LinkedIn](https://www.linkedin.com/in/wallaceespindola/) | [GitHub](https://github.com/wallaceespindola/)
 
 ---
 
-**TL;DR:** JDK 25 ships ML-KEM, ML-DSA, HKDF and, since the October 2026 update, hybrid TLS, so most post-quantum work for a payment system is plain JCA. This walkthrough shows six small classes, the design choice behind each one and the JUnit test that pins it.
-
 ## Introduction
 
-Payment systems rely on key exchange, long-term encryption and signatures, and a quantum computer would break the public-key part of all three. Traffic recorded today can be decrypted later.
+Payment systems rely on key exchange, long-term encryption and signatures, and a quantum computer would break the public-key part of all three. Traffic recorded today can be decrypted later. This article shows what post-quantum cryptography in Java looks like on JDK 25, with tested code.
 
 NIST finalized FIPS 203, 204 and 205 in August 2024, and the Java side is small. JDK 24 added ML-KEM ([JEP 496](https://openjdk.org/jeps/496)) and ML-DSA ([JEP 497](https://openjdk.org/jeps/497)), JDK 25 finalized HKDF ([JEP 510](https://openjdk.org/jeps/510)), and hybrid TLS 1.3 key exchange ([JEP 527](https://openjdk.org/jeps/527)) came with JDK 27 and was backported to JDK 25 in the October 2026 Critical Patch Update.
 
-The code is in [post-quantum-cryptography-java](https://github.com/wallaceespindola/post-quantum-cryptography-java), and the sizes below come from `make run` on Corretto 25.0.5 with Bouncy Castle 1.87. Listings omit the package line and JDK imports; the rest is copied unchanged.
+The code is in the [companion GitHub repository](https://github.com/wallaceespindola/post-quantum-cryptography-java), and the sizes below come from `make run` on Corretto 25.0.5 with Bouncy Castle 1.87. Listings omit the package line and JDK imports; the rest is copied unchanged.
 
-![Component diagram of the six classes and the JDK 25 APIs they call: KEM, KDF, Cipher, Signature, SSLParameters and KeyStore, plus Bouncy Castle for SLH-DSA](diagrams/pqc-classes-apis.png)
+![Component diagram of the six post-quantum cryptography classes in Java and the JDK 25 APIs they call: KEM, KDF, Cipher, Signature, SSLParameters and KeyStore, plus Bouncy Castle for SLH-DSA](diagrams/pqc-classes-apis.png)
 
 *Figure 1. The six classes and the APIs they call. Only `ArchiveSigner` leaves the JDK.*
 
-## Design choices before the code
+## Design choices for post-quantum cryptography in Java
 
 Four decisions shape the project:
 
@@ -30,7 +30,7 @@ Four decisions shape the project:
 - KEM instead of RSA key wrap: with RSA-OAEP you pick an AES key and wrap it. A KEM produces the secret and an encapsulation to send. Key-wrapping code changes shape.
 - Hybrid where it's cheap: the envelope and the TLS group combine X25519 with ML-KEM-768, so an attacker has to break both.
 
-## ML-KEM: the smallest useful class
+## ML-KEM: post-quantum key exchange in Java
 
 `MlKemKeyExchange` wraps FIPS 203 behind the `javax.crypto.KEM` API from [JEP 452](https://openjdk.org/jeps/452):
 
@@ -153,7 +153,7 @@ The `aad` (`payments-v1` in the tests) is authenticated, not encrypted, so a rec
 
 As the Javadoc says, this is a teaching combiner. It binds the encapsulations but, unlike IETF hybrid designs, not the public keys. In production I'd use a reviewed construction such as HPKE with a hybrid KEM.
 
-## ML-DSA for payment messages
+## Post-quantum payment signatures in Java with ML-DSA
 
 `PaymentSigner` signs a `pacs.008` credit transfer with the JDK provider only:
 
@@ -240,7 +240,7 @@ public final class ArchiveSigner {
 
 *Photo by [Umberto](https://unsplash.com/@umby) on [Unsplash](https://unsplash.com/photos/jXd2FSvcRr8)*
 
-## Hybrid TLS: pin only where you know both ends
+## Post-quantum TLS in Java: pin only where you know both ends
 
 On a current JDK 25 build, TLS needs no code. `HybridTls` checks the default and pins the group where you control both sides:
 
@@ -280,11 +280,11 @@ public final class HybridTls {
 
 On Corretto 25.0.5, `defaultNamedGroups()` lists `X25519MLKEM768` first, then `x25519` and the classical groups. A peer without ML-KEM falls back to `x25519`. That fallback is why I wouldn't call `requireHybrid` everywhere: on a public endpoint, any peer without ML-KEM can't connect.
 
-Between the bank's own services, or with a partner that confirmed support, pinning is reasonable: a downgrade fails loudly. The `jdk.tls.namedGroups` property does it without code, but it is JVM-wide, so use it only on services whose every peer is known. JEP 527 covers key exchange only; certificates stay RSA or ECDSA.
+Between the bank's own services, or with a partner that confirmed support, pinning is reasonable: a downgrade fails loudly. The `jdk.tls.namedGroups` property does it without code, but it is JVM-wide, so use it only on services whose every peer is known. JEP 527 covers key exchange only; certificates stay RSA or ECDSA. JAVAPRO has a separate article on [JEP 527 and hybrid key exchange in JSSE](https://javapro.io/2026/11/10/java-27s-post-quantum-tls-handshake-how-jep-527-brings-hybrid-key-exchange-to-jsse/).
 
 ## Crypto inventory of a JVM
 
-Migration starts with "what do we use today?". `CryptoInventory` answers part of it from inside the JVM:
+Moving a Java system to post-quantum cryptography starts with "what do we use today?". `CryptoInventory` answers part of it from inside the JVM:
 
 ```java
 /** First step of a migration: find the quantum-vulnerable algorithms a JVM exposes and its keystores hold. */
@@ -351,7 +351,7 @@ public final class CryptoInventory {
 
 `scanProviders` finds 12 quantum-vulnerable services on Corretto 25.0.5, and `scanKeyStore` reports one finding per alias. `REVIEW` is deliberate: an unknown name goes to a person for review.
 
-## Test mapping
+## Testing post-quantum cryptography in Java
 
 `make test` runs 19 JUnit 6 tests with 99% line coverage against a JaCoCo gate at 80%:
 
@@ -455,7 +455,7 @@ JaCoCo 0.8.16 fails `mvn verify` below 80% line coverage.
 
 ## Conclusion
 
-On JDK 25, post-quantum cryptography for payments is mostly plain JCA. Review the code around the calls: the KEM shape, the HKDF info, the AAD, the provider scope and where to pin a TLS group. Most have a test that fails if someone changes them; the provider scope still relies on review.
+On JDK 25, post-quantum cryptography in Java is mostly plain JCA, payments included. Review the code around the calls: the KEM shape, the HKDF info, the AAD, the provider scope and where to pin a TLS group. Most have a test that fails if someone changes them; the provider scope still relies on review.
 
 Which would your team's review catch first: a missing AAD, a globally registered provider or a pinned TLS group on a public endpoint?
 
@@ -479,7 +479,7 @@ Reach him on [LinkedIn](https://www.linkedin.com/in/wallaceespindola/) or check 
 
 ---
 
-**Examples repository:** every example in this article (the Java 25 code, the JUnit tests, the diagrams and the research notes) is in <https://github.com/wallaceespindola/post-quantum-cryptography-java>.
+**Examples repository:** every example in this article (the Java 25 code, the JUnit tests, the diagrams and the research notes) is in the [companion GitHub repository](https://github.com/wallaceespindola/post-quantum-cryptography-java).
 
 Need more tech insights?<br>
 Check out my GitHub, LinkedIn, and Speaker Deck.<br>
