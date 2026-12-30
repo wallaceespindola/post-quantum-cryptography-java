@@ -141,6 +141,8 @@ Note: estimates use different hardware assumptions and are not directly comparab
 | ML-KEM, ML-DSA in JDK 21 and 17 | **Shipped October 2026** (21.0.13, 17.0.21; ran on Corretto). Not the KDF API | ✅ ran |
 | Hybrid TLS in JDK 21 and 17 | Oracle roadmap: H1 2027. Absent from the 21.0.13 default groups and both release notes | ✅ roadmap |
 | ML-KEM, ML-DSA and hybrid TLS in JDK 11 and 8 | Oracle roadmap: H2 2027 | ✅ roadmap |
+| JDK 25 builds before 25.0.5 | `make test` fails: 4 of 19 tests on 25 GA and 25.0.2 (2 `HybridTlsTest`, 2 `JdkBehaviorTest` private-key sizes), the 2 `HybridTlsTest` ones on 25.0.4 | ✅ ran |
+| HPKE as a JDK cipher | Not in JDK 25: `Cipher.getInstance("HPKE")` fails; use an external implementation | ✅ ran on 25.0.5 |
 | SLH-DSA                                                                                            | Not in JDK; use Bouncy Castle                                                                                                                                                                                      | ✅ (absent from provider list) |
 | ML-DSA certificates in JSSE TLS authentication                                                     | Not covered by JEP 527 (key exchange only)                                                                                                                                                                         | ✅                             |
 | Defaults when no parameter set is given | Plain `"ML-KEM"` generates ML-KEM-768; plain `"ML-DSA"` generates ML-DSA-65 | ✅ ran on 25.0.5 |
@@ -412,6 +414,7 @@ Java:
 - JEP 527 hybrid TLS: <https://openjdk.org/jeps/527>
 - Inside.java on JEP 527: <https://inside.java/2026/02/17/tls-post-quantum-hybrid-key-exchange/>
 - PQC in LTS JDK releases (Oracle, with dates): <https://blogs.oracle.com/java/post-quantum-cryptography-in-long-term-support-jdk-releases>
+- JDK 25.0.5 release notes: <https://www.oracle.com/java/technologies/javase/25-0-5-relnotes.html>
 - JDK 21.0.13 release notes: <https://www.oracle.com/java/technologies/javase/21-0-13-relnotes.html>
 - JDK 17.0.21 release notes: <https://www.oracle.com/java/technologies/javase/17-0-21-relnotes.html>
 - Bouncy Castle releases: <https://bouncycastle.org/latest_releases.html>

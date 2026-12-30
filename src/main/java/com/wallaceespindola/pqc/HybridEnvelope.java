@@ -21,7 +21,11 @@ import javax.crypto.spec.HKDFParameterSpec;
  * Hybrid envelope encryption: X25519 (classical) + ML-KEM-768 (post-quantum), both secrets fed into HKDF
  * (JEP 510), then AES-256-GCM. An attacker has to break both key exchanges to read the payload.
  *
- * <p>Teaching combiner. Production should use a reviewed construction such as HPKE with a hybrid KEM.
+ * <p>Teaching combiner. Production should use a reviewed construction such as HPKE with a hybrid KEM, from an
+ * external library: JDK 25 has no HPKE cipher.
+ *
+ * <p>The envelope does not authenticate the sender: anyone with the recipient's public keys can seal. Sign the
+ * content with {@link PaymentSigner} when the origin matters.
  */
 public final class HybridEnvelope {
 

@@ -4,8 +4,7 @@
 
 **TL;DR:** Post-quantum cryptography in Java is now mostly plain JCA: JDK 25 ships ML-KEM, ML-DSA, HKDF and, since the October 2026 update, hybrid TLS. This walkthrough shows six small classes, the design choice behind each one and the JUnit test that pins it.
 
-**By Wallace Espindola, Solution Architect**<br>
-<wallace.espindola@gmail.com> | [LinkedIn](https://www.linkedin.com/in/wallaceespindola/) | [GitHub](https://github.com/wallaceespindola/)
+**Minimum JDK version:** The hybrid TLS parts of this article require JDK 25.0.5 or later. On JDK 25 GA and on 25.0.2, four of the 19 tests fail and the build ends with a failure: two in `HybridTlsTest`, including `currentJdkPrefersTheHybridGroup`, because those builds have no hybrid group, and two in `JdkBehaviorTest`, because they encode ML-KEM and ML-DSA private keys differently.
 
 ---
 
@@ -13,7 +12,9 @@
 
 Payment systems rely on key exchange, long-term encryption and signatures, and a quantum computer would break the public-key part of all three. Traffic recorded today can be decrypted later. This article shows what post-quantum cryptography in Java looks like on JDK 25, with tested code.
 
-NIST finalized FIPS 203, 204 and 205 in August 2024, and the Java side is small. JDK 24 added ML-KEM ([JEP 496](https://openjdk.org/jeps/496)) and ML-DSA ([JEP 497](https://openjdk.org/jeps/497)), JDK 25 finalized HKDF ([JEP 510](https://openjdk.org/jeps/510)), and hybrid TLS 1.3 key exchange ([JEP 527](https://openjdk.org/jeps/527)) came with JDK 27 and was backported to JDK 25 in the October 2026 Critical Patch Update.
+NIST finalized FIPS 203, 204 and 205 in August 2024, and the Java side is small. JDK 24 added ML-KEM ([JEP 496](https://openjdk.org/jeps/496)) and ML-DSA ([JEP 497](https://openjdk.org/jeps/497)), JDK 25 finalized the Key Derivation Function API ([JEP 510](https://openjdk.org/jeps/510)), with HKDF as the algorithm delivered with it, and hybrid TLS 1.3 key exchange ([JEP 527](https://openjdk.org/jeps/527)) came with JDK 27 and was backported to JDK 25 in the October 2026 Critical Patch Update.
+
+A note on scope: the six classes are general-purpose wrappers, and payments appear as sample data. What is covered is confidentiality against harvest-now-decrypt-later attacks and ML-DSA signatures over bytes. What is not covered: TLS certificates, keys held in an HSM, and how a signature is carried inside an ISO 20022 message.
 
 The code is in the [companion GitHub repository](https://github.com/wallaceespindola/post-quantum-cryptography-java), and the sizes below come from `make run` on Corretto 25.0.5 with Bouncy Castle 1.87. Listings omit the package line and JDK imports; the rest is copied unchanged.
 
@@ -64,7 +65,7 @@ public final class MlKemKeyExchange {
 
 The parameter set is an argument, so the same code serves ML-KEM-512, 768 and 1024. With ML-KEM-768 the encoded public key is 1,206 bytes (1,184 raw), the encapsulation 1,088 bytes and the shared secret 32 bytes.
 
-ML-KEM uses implicit rejection: a tampered encapsulation doesn't make `decapsulate` throw, it returns a different secret. The failure only appears at the next authenticated step.
+ML-KEM uses implicit rejection: for inputs of the correct length, a tampered encapsulation doesn't make `decapsulate` throw, it returns a different secret. The failure only appears at the next authenticated step. A truncated encapsulation does throw, with a `DecapsulateException`.
 
 ## The hybrid envelope
 
@@ -75,7 +76,11 @@ ML-KEM uses implicit rejection: a tampered encapsulation doesn't make `decapsula
  * Hybrid envelope encryption: X25519 (classical) + ML-KEM-768 (post-quantum), both secrets fed into HKDF
  * (JEP 510), then AES-256-GCM. An attacker has to break both key exchanges to read the payload.
  *
- * <p>Teaching combiner. Production should use a reviewed construction such as HPKE with a hybrid KEM.
+ * <p>Teaching combiner. Production should use a reviewed construction such as HPKE with a hybrid KEM, from an
+ * external library: JDK 25 has no HPKE cipher.
+ *
+ * <p>The envelope does not authenticate the sender: anyone with the recipient's public keys can seal. Sign the
+ * content with {@link PaymentSigner} when the origin matters.
  */
 public final class HybridEnvelope {
 
@@ -151,7 +156,9 @@ The classical half uses the JDK's RFC 9180 `DHKEM`, so both halves share one KEM
 
 The `aad` (`payments-v1` in the tests) is authenticated, not encrypted, so a record sealed for one message version can't be opened as another. Every seal derives a fresh key, so a random 12-byte IV is safe. The overhead is 1,148 bytes: 32 for DHKEM, 1,088 for ML-KEM, 12 for the IV and 16 for the tag.
 
-As the Javadoc says, this is a teaching combiner. It binds the encapsulations but, unlike IETF hybrid designs, not the public keys. In production I'd use a reviewed construction such as HPKE with a hybrid KEM.
+As the Javadoc says, this is a teaching combiner. It binds the encapsulations but, unlike IETF hybrid designs, not the public keys. In production I'd use a reviewed construction such as HPKE with a hybrid KEM. HPKE is not available as a JDK cipher on JDK 25, so that means an external HPKE implementation combined with the hybrid KEM, not a JDK-provided cipher.
+
+The envelope also doesn't authenticate the sender. `HybridEnvelope.seal` needs only the recipient's public keys, so anyone can produce an envelope that `open` accepts. The GCM tag protects integrity in transit, not origin. In a payment flow, combine the envelope with `PaymentSigner` from the next section: the signature is what authenticates the sender, and it should be verified before the decrypted content is trusted. The companion code shows the two classes separately.
 
 ## Post-quantum payment signatures in Java with ML-DSA
 
@@ -349,7 +356,7 @@ public final class CryptoInventory {
 }
 ```
 
-`scanProviders` finds 12 quantum-vulnerable services on Corretto 25.0.5, and `scanKeyStore` reports one finding per alias. `REVIEW` is deliberate: an unknown name goes to a person for review.
+`scanProviders` finds 12 quantum-vulnerable services on Corretto 25.0.5, the same 12 as on JDK 25 GA and 21.0.13. The scan lists what the JDK providers offer, not what an application actually uses; it is an inventory, not a usage audit. `scanKeyStore` reports one finding per alias. `REVIEW` is deliberate: an unknown name goes to a person for review.
 
 ## Testing post-quantum cryptography in Java
 
@@ -363,6 +370,7 @@ public final class CryptoInventory {
 | ML-DSA-65 3,309 B and SLH-DSA 7,856 B, one flipped bit fails | `SignerTest` (two tests) |
 | This JDK offers the hybrid group first | `HybridTlsTest.currentJdkPrefersTheHybridGroup` |
 | Hybrid-only server accepts hybrid, rejects x25519-only | `HybridTlsTest` (two handshake tests) |
+| Sizes per parameter set, randomized ML-DSA signatures, wrong-length encapsulation throws, encapsulations bound into the key | `JdkBehaviorTest` (four tests) |
 | RSA flagged, ML-DSA accepted in a PKCS12 keystore | `CryptoInventoryTest.keyStoreScan...` |
 
 The implicit rejection test keeps anyone from "fixing" the missing exception (one method, trimmed from the class):
@@ -418,7 +426,7 @@ With no shared group, JSSE aborts and the client gets an `SSLProtocolException`,
 
 *Figure 2. Two handshake tests against one hybrid-only server.*
 
-`currentJdkPrefersTheHybridGroup` fails on JDK 25 builds older than the October 2026 update, a canary for stale base images.
+On JDK 25 builds older than the October 2026 update (25.0.5), `currentJdkPrefersTheHybridGroup` and `hybridOnlyServerAcceptsHybridClient` fail, which makes them a canary for stale base images. On JDK 25 GA and 25.0.2, two `JdkBehaviorTest` tests fail as well, because they pin the shorter seed encoding of private keys that later updates use.
 
 `TestKeyStores` runs the JDK's own `keytool` into a JUnit `@TempDir`, so the repo holds no key material. The mixed keystore adds an alias made with `-keyalg ML-DSA-65`, which `keytool` on JDK 25 accepts. `DemoTest` runs the demo end to end.
 
@@ -427,20 +435,20 @@ With no shared group, JSSE aborts and the client gets an `SSLProtocolException`,
 The `pom.xml` targets Java 25 with one runtime dependency (trimmed):
 
 ```xml
-    <properties>
-        <maven.compiler.release>25</maven.compiler.release>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <bouncycastle.version>1.87</bouncycastle.version>
-        <junit.version>6.1.3</junit.version>
-    </properties>
-    <dependencies>
-        <!-- Only for SLH-DSA (FIPS 205), which the JDK does not ship. Everything else is plain JCA. -->
-        <dependency>
-            <groupId>org.bouncycastle</groupId>
-            <artifactId>bcprov-jdk18on</artifactId>
-            <version>${bouncycastle.version}</version>
-        </dependency>
-    </dependencies>
+<properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <bouncycastle.version>1.87</bouncycastle.version>
+    <junit.version>6.1.3</junit.version>
+</properties>
+<dependencies>
+    <!-- Only for SLH-DSA (FIPS 205), which the JDK does not ship. Everything else is plain JCA. -->
+    <dependency>
+        <groupId>org.bouncycastle</groupId>
+        <artifactId>bcprov-jdk18on</artifactId>
+        <version>${bouncycastle.version}</version>
+    </dependency>
+</dependencies>
 ```
 
 JaCoCo 0.8.16 fails `mvn verify` below 80% line coverage.
@@ -451,7 +459,7 @@ JaCoCo 0.8.16 fails `mvn verify` below 80% line coverage.
 - **The combiner:** no public-key binding and no algorithm identifier in the format, which a real format needs to survive the next migration.
 - **The inventory:** name-based, no key sizes, one JVM. Code, endpoints and certificates need other tools feeding a CycloneDX CBOM.
 - **TLS:** only key exchange is post-quantum, and large hybrid ClientHello messages can trip old middleboxes. Test them before pinning.
-- **Older JDKs and speed:** JDK 17.0.21 and 21.0.13 have ML-KEM and ML-DSA, but no KDF API or hybrid TLS. Nothing here is benchmarked; use JMH before quoting numbers.
+- **Older JDKs and speed:** As of the October 2026 updates, JDK [17.0.21](https://www.oracle.com/java/technologies/javase/17-0-21-relnotes.html) and [21.0.13](https://www.oracle.com/java/technologies/javase/21-0-13-relnotes.html) have ML-KEM and ML-DSA, but no KDF API or hybrid TLS. Nothing here is benchmarked; use JMH before quoting numbers.
 
 ## Conclusion
 
@@ -467,7 +475,14 @@ Which would your team's review catch first: a missing AAD, a globally registered
 - JEP 497: ML-DSA, [openjdk.org](https://openjdk.org/jeps/497)
 - JEP 510: Key Derivation Function API, [openjdk.org](https://openjdk.org/jeps/510)
 - JEP 527: Post-Quantum Hybrid Key Exchange for TLS 1.3, [openjdk.org](https://openjdk.org/jeps/527)
+- JDK 25.0.5 release notes (hybrid TLS), [oracle.com](https://www.oracle.com/java/technologies/javase/25-0-5-relnotes.html)
+- JDK 21.0.13 release notes (ML-KEM and ML-DSA), [oracle.com](https://www.oracle.com/java/technologies/javase/21-0-13-relnotes.html)
+- JDK 17.0.21 release notes (ML-KEM and ML-DSA), [oracle.com](https://www.oracle.com/java/technologies/javase/17-0-21-relnotes.html)
 - Bouncy Castle release notes, [bouncycastle.org](https://bouncycastle.org/latest_releases.html)
+
+---
+
+**Examples repository:** every example in this article (the Java 25 code, the JUnit tests, the diagrams and the research notes) is in the [companion GitHub repository](https://github.com/wallaceespindola/post-quantum-cryptography-java).
 
 ---
 
@@ -476,17 +491,3 @@ Which would your team's review catch first: a missing AAD, a globally registered
 Wallace Espindola is a senior software engineer and solution architect working with Java/Spring Boot, Python/FastAPI and microservices on Kubernetes and OpenShift. He keeps tested examples for each topic he writes about on GitHub.
 
 Reach him on [LinkedIn](https://www.linkedin.com/in/wallaceespindola/) or check out his projects on [GitHub](https://github.com/wallaceespindola/).
-
----
-
-**Examples repository:** every example in this article (the Java 25 code, the JUnit tests, the diagrams and the research notes) is in the [companion GitHub repository](https://github.com/wallaceespindola/post-quantum-cryptography-java).
-
-Need more tech insights?<br>
-Check out my GitHub, LinkedIn, and Speaker Deck.<br>
-Happy coding!
-
-Wallace Espindola, Solution Architect
-
-GitHub: <https://github.com/wallaceespindola/><br>
-LinkedIn: <https://www.linkedin.com/in/wallaceespindola/><br>
-Speaker Deck: <https://speakerdeck.com/wallacese>
