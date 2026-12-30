@@ -81,7 +81,8 @@ Shared diagrams (canonical sources in `docs/diagrams/`, copy the source and PNG 
 - At least one diagram embedded from the article's own `diagrams/` folder, with descriptive alt text.
 - Leave one line `<!-- unsplash-photo: <search query> -->` near the middle of the article, at the end of a section
   right before a `##` heading, not next to another image. The photo is added afterwards.
-- End with a summary, one question to the reader, then exactly this line and the footer:
+- End with a summary, one question to the reader, then exactly this line and the footer (JavaPro: one author bio, no
+  byline or footer block, at the editor's request):
 
 ```markdown
 **Examples repository:** every example in this article (the Java 25 code, the JUnit tests, the diagrams and the research notes) is in <https://github.com/wallaceespindola/post-quantum-cryptography-java>.

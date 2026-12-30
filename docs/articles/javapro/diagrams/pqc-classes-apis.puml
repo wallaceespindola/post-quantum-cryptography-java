@@ -36,7 +36,6 @@ HE --> KDF
 HE --> KEM : DHKEM
 MK --> KEM : ML-KEM
 PS --> SIG
-AS --> SIG
 AS --> BC : SLH-DSA
 HT --> SSL
 CI --> SEC
